@@ -1549,3 +1549,56 @@ table.matrix { width: 100%; border-collapse: collapse; min-width: 430px; }
 @font-face { font-family: "Gemstone"; src: url("/assets/fonts/dafont-gemstone-Gemstone.ttf") format("truetype"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Sister Spray"; src: url("/assets/fonts/dafont-sister_spray-Sister-Spray.ttf") format("truetype"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Hesorder"; src: url("/assets/fonts/dafont-hesorder-Hesorder.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+
+/* horror fonts from dafont.com (free personal use / 100% free) */
+@font-face { font-family: "Another Danger - Demo"; src: url("/assets/fonts/dafont-110-another_danger-Another-Danger---Demo.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Another Danger Slanted - Demo"; src: url("/assets/fonts/dafont-110-another_danger-Another-Danger-Slanted---Demo.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Ballad of Dwight Frye"; src: url("/assets/fonts/dafont-110-ballad_of_dwight_frye-Ballad-of-Dwight-Frye.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Blood Crow"; src: url("/assets/fonts/dafont-110-blood_crow-bloodcrow.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Blood Crow Condensed"; src: url("/assets/fonts/dafont-110-blood_crow-bloodcrowc.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Blood Crow Condensed Italic"; src: url("/assets/fonts/dafont-110-blood_crow-bloodcrowci.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Blood Crow Expanded"; src: url("/assets/fonts/dafont-110-blood_crow-bloodcrowe.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Blood Crow Expanded Italic"; src: url("/assets/fonts/dafont-110-blood_crow-bloodcrowei.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Blood Crow Italic"; src: url("/assets/fonts/dafont-110-blood_crow-bloodcrowi.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Blood Crow Leftalic"; src: url("/assets/fonts/dafont-110-blood_crow-bloodcrowl.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Blood Crow Shadow"; src: url("/assets/fonts/dafont-110-blood_crow-bloodcrows.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Blood Crow Shadow Condensed"; src: url("/assets/fonts/dafont-110-blood_crow-bloodcrowsc.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Blood Crow Shadow Condensed Italic"; src: url("/assets/fonts/dafont-110-blood_crow-bloodcrowsci.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Blood Crow Shadow Italic"; src: url("/assets/fonts/dafont-110-blood_crow-bloodcrowsi.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Blood Victim Zombie"; src: url("/assets/fonts/dafont-110-blood_victim_zombie-Blood-Victim-Zombie.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Bonechiller"; src: url("/assets/fonts/dafont-110-bonechiller-Bonechiller-Free.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Crimson Horror"; src: url("/assets/fonts/dafont-110-crimson_horror-Crimson-Horror.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Crimson Horror One"; src: url("/assets/fonts/dafont-110-crimson_horror-Crimson-Horror-One.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Crimson Horror Two"; src: url("/assets/fonts/dafont-110-crimson_horror-Crimson-Horror-Two.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Crimson Horror Three"; src: url("/assets/fonts/dafont-110-crimson_horror-Crimson-Horror-Three.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Curse of the Zombie"; src: url("/assets/fonts/dafont-110-curse_of_the_zombie-Curse-of-the-Zombie.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Friday13"; src: url("/assets/fonts/dafont-110-friday13-Friday13v12.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Friday13 Bonus NFI"; src: url("/assets/fonts/dafont-110-friday13-Friday13-Bonus-NFI.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Friday13SH"; src: url("/assets/fonts/dafont-110-friday13-Friday13SH.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Ghastly Panic"; src: url("/assets/fonts/dafont-110-ghastly_panic-Ghastly-Panic.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Ghost Shadow"; src: url("/assets/fonts/dafont-110-ghost_shadow-Ghost-Shadow.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Gorewild"; src: url("/assets/fonts/dafont-110-gorewild-Gorewild.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Heartless"; src: url("/assets/fonts/dafont-110-heartless-Heartless.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Help Me"; src: url("/assets/fonts/dafont-110-help_me-HelpMe.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Horror Whisper"; src: url("/assets/fonts/dafont-110-horror_whisper-Horror-Whisper.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Horror Whisper One"; src: url("/assets/fonts/dafont-110-horror_whisper-Horror-Whisper-One.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Horror Whisper Two"; src: url("/assets/fonts/dafont-110-horror_whisper-Horror-Whisper-Two.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Horror Whisper Three"; src: url("/assets/fonts/dafont-110-horror_whisper-Horror-Whisper-Three.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Horror Whisper Four"; src: url("/assets/fonts/dafont-110-horror_whisper-Horror-Whisper-Four.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Melted Monster"; src: url("/assets/fonts/dafont-110-melted_monster-Melted-Monster.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Modern Thrash Demo"; src: url("/assets/fonts/dafont-110-modern_thrash-Modern-Thrash-Demo.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Modern Thrash Slant Demo"; src: url("/assets/fonts/dafont-110-modern_thrash-Modern-Thrash-Slant-Demo.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Nightcore Demo"; src: url("/assets/fonts/dafont-110-nightcore-Nightcore-Demo.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Nothing Inside"; src: url("/assets/fonts/dafont-110-nothing_inside-Nothing-Inside-Demo.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Nothing Inside Flat"; src: url("/assets/fonts/dafont-110-nothing_inside-Nothing-Inside-Flat-Demo.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Scream Again"; src: url("/assets/fonts/dafont-110-scream_again-Scream-Again.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Sectar"; src: url("/assets/fonts/dafont-110-sectar-Sectar.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Sectar SP"; src: url("/assets/fonts/dafont-110-sectar-Sectar_SP.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Sectar SP Back"; src: url("/assets/fonts/dafont-110-sectar-Sectar_SP_Back.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Shadows Fright"; src: url("/assets/fonts/dafont-110-shadows_fright-Shadows-Fright.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Shadow of the Deads"; src: url("/assets/fonts/dafont-110-shadow_of_the_deads-Shadow-of-the-Deads.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Shadow of the Deads Over"; src: url("/assets/fonts/dafont-110-shadow_of_the_deads-Shadow-of-the-Deads-Over.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Shadow of the Deads Under"; src: url("/assets/fonts/dafont-110-shadow_of_the_deads-Shadow-of-the-Deads-Under.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Storm Gust"; src: url("/assets/fonts/dafont-110-storm_gust-Storm-Gust.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Swamp Witch"; src: url("/assets/fonts/dafont-110-swamp_witch-Swamp-Witch.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Who asks Satan"; src: url("/assets/fonts/dafont-110-who_asks_satan-who-asks-satan.ttf") format("truetype"); font-weight: 400; font-display: swap; }
