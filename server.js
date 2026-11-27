@@ -39,6 +39,8 @@ const MIME = {
   ".xml": "application/xml",
   ".txt": "text/plain; charset=utf-8",
   ".woff2": "font/woff2",
+  ".otf": "font/otf",
+  ".ttf": "font/ttf",
 };
 
 const SECURITY_HEADERS = {

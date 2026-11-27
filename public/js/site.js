@@ -57,12 +57,93 @@ function toast(msg) {
   toastTimer = setTimeout(() => el.classList.remove("show"), 3200);
 }
 
+function designKeyOf(design) {
+  if (!design) return "";
+  return `${design.text || ""}|${design.font || ""}|${design.color || ""}|${design.imageName || ""}|${design.image ? "img" : ""}`;
+}
+const designKey = designKeyOf;
+
 function addToCart(line) {
   const cart = getCart();
-  const i = cart.findIndex((l) => l.slug === line.slug && l.size === line.size && l.finish === line.finish);
+  const key = (l) => `${l.slug}|${l.size}|${l.finish}|${designKey(l.design)}`;
+  const i = cart.findIndex((l) => key(l) === key(line));
   if (i >= 0) cart[i].qty = Math.max(1, Number(cart[i].qty) + Number(line.qty));
-  else cart.push({ slug: line.slug, size: line.size, finish: line.finish, qty: Number(line.qty) });
+  else cart.push({ slug: line.slug, size: line.size, finish: line.finish, qty: Number(line.qty), ...(line.design ? { design: line.design } : {}) });
   setCart(cart);
+}
+
+// ------------------------------------------------------------------ design panel
+// Customer sticker design: text, font, color, optional image. The panel lives on
+// every sticker product page; the current design is attached to the cart line.
+let currentDesign = null;
+
+function initDesignPanel() {
+  const panel = $("[data-design-panel]");
+  if (!panel) return;
+  const circle = $("[data-design-circle]", panel);
+  const previewText = $("[data-design-text-preview]", panel);
+  const imageWrap = $("[data-design-image-wrap]", panel);
+  const previewImage = $("[data-design-image-preview]", panel);
+  const textInput = $("[data-design-text]", panel);
+  const fontSelect = $("[data-design-font]", panel);
+  const imageInput = $("[data-design-image]", panel);
+  const colors = $$("[data-design-colors] [data-color]", panel);
+  let image = null;
+  let imageName = null;
+
+  const state = () => ({
+    text: (textInput?.value || "").trim().slice(0, 30),
+    font: fontSelect?.value || "Anton",
+    color: panel.getAttribute("data-design-color") || "#12100e",
+    image,
+    imageName,
+  });
+
+  function paint() {
+    const text = (textInput?.value || "").trim();
+    previewText.textContent = text || "YOUR TEXT";
+    previewText.style.fontFamily = state().font + ", sans-serif";
+    previewText.style.color = state().color;
+    circle.style.setProperty("--design-ink", state().color);
+    previewImage.hidden = !image;
+    if (image) previewImage.src = image;
+    imageWrap.hidden = !image;
+    currentDesign = state();
+    if (!text && !image) currentDesign = null; // empty panel means no custom design
+  }
+
+  textInput?.addEventListener("input", paint);
+  fontSelect?.addEventListener("change", paint);
+  colors.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      colors.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+      panel.setAttribute("data-design-color", btn.getAttribute("data-color"));
+      paint();
+    });
+  });
+  imageInput?.addEventListener("change", () => {
+    const file = imageInput.files?.[0];
+    if (!file) { image = null; imageName = null; paint(); return; }
+    if (file.size > 1500 * 1024) {
+      toast("That image is over 1.5 MB.");
+      imageInput.value = "";
+      image = null; imageName = null; paint(); return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      image = String(reader.result);
+      imageName = file.name;
+      paint();
+    };
+    reader.readAsDataURL(file);
+  });
+
+  // Apply the default swatch
+  const first = colors[0];
+  if (first) {
+    panel.setAttribute("data-design-color", first.getAttribute("data-color"));
+    paint();
+  }
 }
 
 // ------------------------------------------------------------------ pricing mirror
@@ -617,6 +698,7 @@ function initCheckoutPage() {
 
 // ------------------------------------------------------------------ boot
 initChrome();
+initDesignPanel();
 initProductPage();
 initBuilder();
 initCartPage();

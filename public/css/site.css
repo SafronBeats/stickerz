@@ -1378,3 +1378,174 @@ table.matrix { width: 100%; border-collapse: collapse; min-width: 430px; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
 }
+
+/* ---------------------------------------------------------------- customer design widget fonts */
+@font-face { font-family: "Bungee"; src: url("/assets/fonts/bungee.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Bungee Shade"; src: url("/assets/fonts/bungee-shade.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Caveat Brush"; src: url("/assets/fonts/caveat-brush.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Monoton"; src: url("/assets/fonts/monoton.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Rock Salt"; src: url("/assets/fonts/rock-salt.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Sedgwick"; src: url("/assets/fonts/sedgwick.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Sedgwick Display"; src: url("/assets/fonts/sedgwick-display.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+
+/* ---------------------------------------------------------------- design panel */
+.design-panel {
+  border: 3px solid var(--ink);
+  background: var(--paper-2);
+  box-shadow: var(--hard-sm);
+  padding: 1rem;
+  display: grid;
+  gap: 0.85rem;
+}
+.design-preview { display: grid; justify-items: center; padding: 0.5rem 0 0.2rem; }
+.design-circle {
+  --design-ink: #12100e;
+  width: 168px;
+  height: 168px;
+  border-radius: 50%;
+  border: 3px solid var(--ink);
+  background: var(--acid);
+  display: grid;
+  place-items: center;
+  text-align: center;
+  box-shadow: 5px 5px 0 var(--ink);
+  overflow: hidden;
+  position: relative;
+}
+.design-text {
+  font-family: "Archivo", sans-serif;
+  font-weight: 800;
+  font-size: 1.25rem;
+  line-height: 1.05;
+  max-width: 12em;
+  word-break: break-word;
+  padding: 0 0.5rem;
+  color: var(--design-ink);
+}
+.design-img { max-width: 92%; max-height: 92%; object-fit: contain; display: block; }
+.design-img-wrap { position: absolute; inset: 0; display: grid; place-items: center; }
+.design-field { display: grid; gap: 0.35rem; }
+.design-field > label { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-soft); }
+.design-field input[type="text"], .design-field select {
+  width: 100%;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  padding: 0.5rem 0.65rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.design-field input[type="file"] { font-size: 0.75rem; color: var(--ink-soft); }
+.design-row { display: grid; grid-template-columns: 1.3fr 1fr; gap: 0.6rem; align-items: end; }
+.design-colors { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.design-color {
+  width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--ink);
+  cursor: pointer; padding: 0; background: var(--sw, #12100e);
+}
+.design-color[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--paper-2), 0 0 0 5px var(--ink); }
+.design-note { font-size: 0.68rem; color: var(--ink-soft); }
+.design-chip { display: inline-flex; align-items: center; gap: 0.4rem; border: 2px solid var(--ink); background: var(--acid); padding: 0.2rem 0.45rem; font-size: 0.66rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; }
+.design-chip img { width: 26px; height: 26px; object-fit: contain; background: #fff; border: 1px solid var(--ink); }
+@media (max-width: 640px) {
+  .design-row { grid-template-columns: 1fr; }
+  .design-circle { width: 140px; height: 140px; }
+}
+
+/* graffiti fonts from graffitifonts.com */
+@font-face { font-family: "o8 Underground"; src: url("/assets/fonts/08underground-08_Underground.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "5 Cent"; src: url("/assets/fonts/5cent-5cent.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "aaaiight!"; src: url("/assets/fonts/aaaiight-AAAIIGHT.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "aaaiight! fat"; src: url("/assets/fonts/aaaiight-aaaiight-fat.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "AQZ Crew"; src: url("/assets/fonts/aqzcrew-AQZCrew.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "B-Boy"; src: url("/assets/fonts/bboy-B-Boy.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "BeezWax"; src: url("/assets/fonts/beezwax-Beezwax.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Billie Bob"; src: url("/assets/fonts/billiebob-BillieBob.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Billie Bold Hand"; src: url("/assets/fonts/billieboldhand-BillieBoldHand.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Bob Tag"; src: url("/assets/fonts/bobtag-BobTag.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Brass Monkey"; src: url("/assets/fonts/brassmonkey-Brass_Monkey.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Brooklyn Kid"; src: url("/assets/fonts/brooklynkid-Brooklyn_Kid.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Can Control"; src: url("/assets/fonts/cancontrol-CanControl.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Cap Construct"; src: url("/assets/fonts/capconstruct-CapConstruct.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Captions"; src: url("/assets/fonts/captions_free-Captions.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Distortia"; src: url("/assets/fonts/distortia-Distortia.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "El&Font Block"; src: url("/assets/fonts/elfontblock-ElFont_Block.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "El&Font Bubble"; src: url("/assets/fonts/elfontbubble-ElFont_Bubble.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "El&Font Tag"; src: url("/assets/fonts/elfonttag-ElFont_Tag.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "FRS Genuino"; src: url("/assets/fonts/frsgenuino-FRS_GENUINO.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Graffonti 3d Drop"; src: url("/assets/fonts/graffonti-graffonti_3d_drop.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Graffonti Atomic Bomb"; src: url("/assets/fonts/graffonti-graffonti_atomic_bomb.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Graffonti Gradient Fill"; src: url("/assets/fonts/graffonti-graffonti_gradient_fill.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "GraffPity"; src: url("/assets/fonts/graffpity-GraffPity.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "HomeBoy"; src: url("/assets/fonts/homeboy-HomeBoy.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Illegal edding"; src: url("/assets/fonts/illegaledding-IllegalEdding.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Kilroy Was Here"; src: url("/assets/fonts/kilroywashere-kilroywashere.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Krash!!"; src: url("/assets/fonts/krash-Krash!!.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Magik Marker"; src: url("/assets/fonts/magikmarker_free-MagikMarker.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Marker Felt"; src: url("/assets/fonts/markerfelt-MarkerFelt.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "NoseGrind"; src: url("/assets/fonts/nosegrind-NoseGrind.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Ozone"; src: url("/assets/fonts/ozone-Ozone.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "PaintCans"; src: url("/assets/fonts/paintcans_free-PaintCans.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "RapScript"; src: url("/assets/fonts/rapscript_free-RapScript.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Rase Basic"; src: url("/assets/fonts/rasebasic_free-RaseBasic.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "ReskaGraf"; src: url("/assets/fonts/reskagraf-ReskaGraf.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Sadoc Wild"; src: url("/assets/fonts/sadocwild-SadocWild.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Scrawler 3rd"; src: url("/assets/fonts/scrawler3rd_free-Scrawler_3rd.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Searfont"; src: url("/assets/fonts/searfont-Searfont.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Slanger"; src: url("/assets/fonts/slanger_free-Slanger_90.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Sprayerz"; src: url("/assets/fonts/sprayerz-Sprayerz.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "StencilFont Damage"; src: url("/assets/fonts/stencilfont_free-Stencil_Damage.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Subway"; src: url("/assets/fonts/subway-Subway.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "The Battle Continues"; src: url("/assets/fonts/thebattlecont-TheBattleCont.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Throw Up"; src: url("/assets/fonts/throwup-ThrowUp_Font.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "ToughGuy Stencil"; src: url("/assets/fonts/toughguy_free-ToughGuy_Stencil.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "TR909"; src: url("/assets/fonts/tr909-TR_909.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Whoa!"; src: url("/assets/fonts/whoa-whoa!.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Wild Style"; src: url("/assets/fonts/wildbasics_free-WildBasic.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Writers 2"; src: url("/assets/fonts/writers-Writers2.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Writers 3"; src: url("/assets/fonts/writers-Writers3.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Writers Bold"; src: url("/assets/fonts/writers-Writers_Bold.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Writers Condensed"; src: url("/assets/fonts/writers-Writers_Condensed.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Writers Original"; src: url("/assets/fonts/writers-Writers_Original.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Stylin BRK"; src: url("/assets/fonts/stylinbrk-StylinBRK.otf") format("opentype"); font-weight: 400; font-display: swap; }
+
+/* graffiti fonts from dafont.com (free personal use / 100% free) */
+@font-face { font-family: "Next Ups"; src: url("/assets/fonts/dafont-next_ups-Next-Ups.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Next Ups Black"; src: url("/assets/fonts/dafont-next_ups-Next-Ups-Black.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "A Another Tag"; src: url("/assets/fonts/dafont-a_another_tag-aAnotherTag.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Urban Heroes"; src: url("/assets/fonts/dafont-urban_heroes-Urban-Heroes.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Aerosoldier"; src: url("/assets/fonts/dafont-aerosoldier-Aerosoldier_PERSONAL_USE_ONLY.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Aerosoldier Basic"; src: url("/assets/fonts/dafont-aerosoldier-AerosoldierBasic_PERSONAL_USE_ONLY.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Aerosoldier Basic Symbol"; src: url("/assets/fonts/dafont-aerosoldier-AerosoldierBasicSymbol_PERSONAL_USE_ONLY.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Aerosoldier Drip"; src: url("/assets/fonts/dafont-aerosoldier-AerosoldierDrip_PERSONAL_USE_ONLY.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Aerosoldier Drip Symbol"; src: url("/assets/fonts/dafont-aerosoldier-AerosoldierDripSymbol_PERSONAL_USE_ONLY.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Aerosoldier Spray"; src: url("/assets/fonts/dafont-aerosoldier-AerosoldierSpray_PERSONAL_USE_ONLY.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Aerosoldier Spray Symbol"; src: url("/assets/fonts/dafont-aerosoldier-AerosoldierSpraySymbol_PERSONAL_USE_ONLY.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Aerosoldier Symbol"; src: url("/assets/fonts/dafont-aerosoldier-AerosoldierSymbol_PERSONAL_USE_ONLY.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Graffiti Youth"; src: url("/assets/fonts/dafont-graffiti_youth-GraffitiYouth-Regular.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Splatink"; src: url("/assets/fonts/dafont-splatink_2-Splatink_PERSONAL_USE_ONLY.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Most Wasted"; src: url("/assets/fonts/dafont-mostwasted-Mostwasted.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Grime Slime"; src: url("/assets/fonts/dafont-grime_slime-GrimeSlime-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Grime Slime — Dripping"; src: url("/assets/fonts/dafont-grime_slime-GrimeSlimeDripping-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "The Jacatra"; src: url("/assets/fonts/dafont-the_jacatra-THE_JACATRA.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Smasher 312 Custom"; src: url("/assets/fonts/dafont-smasher_312_custom-Smasher-312-Custom.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Jraot"; src: url("/assets/fonts/dafont-jraot-Jraot-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Jraot Extrude"; src: url("/assets/fonts/dafont-jraot-Jraot-Extrude.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Jraot Hollow"; src: url("/assets/fonts/dafont-jraot-Jraot-Hollow.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Jraot Outline"; src: url("/assets/fonts/dafont-jraot-Jraot-Outline.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Brick"; src: url("/assets/fonts/dafont-brick_3-Brick.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Don Graffiti"; src: url("/assets/fonts/dafont-don_graffiti-DonGraffiti.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "A Dripping Marker"; src: url("/assets/fonts/dafont-a_dripping_marker-adrip1.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Muro SP"; src: url("/assets/fonts/dafont-muro_sp-MURO_SP.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Spartical Graffiti"; src: url("/assets/fonts/dafont-spartical_graffiti-SparticalGraffiti_PERSONAL_USE_ONLY.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Spartical Graffiti Line"; src: url("/assets/fonts/dafont-spartical_graffiti-SparticalGraffitiLine_PERSONAL_USE_ONLY.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Street Wars"; src: url("/assets/fonts/dafont-street_wars-Street-Wars-Demo.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Decipher"; src: url("/assets/fonts/dafont-decipher-Decipher_PERSONAL_USE_ONLY.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Decipher Symbols"; src: url("/assets/fonts/dafont-decipher-DecipherSymbols_PERSONAL_USE_ONLY.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Docallisme On Street"; src: url("/assets/fonts/dafont-docallisme_on_street-docallismeonstreet.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Throwupz"; src: url("/assets/fonts/dafont-throwupz-throwupz.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Fat Wandals"; src: url("/assets/fonts/dafont-fat_wandals-FatWandals_PERSONAL.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Fat Wandals Alt"; src: url("/assets/fonts/dafont-fat_wandals-FatWandalsAlt_PERSONAL.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Fat Wandals Element"; src: url("/assets/fonts/dafont-fat_wandals-FatWandalsElement_PERSONAL.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Throw-up Font"; src: url("/assets/fonts/dafont-throw_up_font-Throw-up-Font.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Gemstone"; src: url("/assets/fonts/dafont-gemstone-Gemstone.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Sister Spray"; src: url("/assets/fonts/dafont-sister_spray-Sister-Spray.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Hesorder"; src: url("/assets/fonts/dafont-hesorder-Hesorder.ttf") format("truetype"); font-weight: 400; font-display: swap; }
