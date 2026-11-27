@@ -1721,3 +1721,11 @@ table.matrix { width: 100%; border-collapse: collapse; min-width: 430px; }
 @font-face { font-family: "T.V."; src: url("/assets/fonts/dafont-716-t_v-T.V..ttf") format("truetype"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "The Walking Dead"; src: url("/assets/fonts/dafont-716-the_walking_dead-The-Walking-Dead.ttf") format("truetype"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Vintage Classics Disney"; src: url("/assets/fonts/dafont-716-vintage_classics_disney-Vintage-Classics-Disney.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+
+.design-home { max-width: 640px; margin: 0 auto; }
+.design-home .opt-group { border-top: 0; padding-top: 0; margin-top: 0; }
+.design-home .design-panel { background: var(--paper); border: 3px solid var(--paper); border-radius: 14px; padding: 1.2rem 1.2rem 1.4rem; box-shadow: 8px 8px 0 var(--acid); }
+.design-home .design-circle { width: 150px; height: 150px; }
+.design-home .opt-label h3 { color: var(--paper); }
+.design-home .opt-help { color: var(--paper-2); }
+.design-home-note { text-align: center; margin-top: 1.4rem; }

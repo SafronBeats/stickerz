@@ -397,7 +397,7 @@ function initProductPage() {
   });
 
   $("[data-add-to-cart]")?.addEventListener("click", () => {
-    addToCart({ slug: p.slug, size: state.size, finish: state.finish, qty: state.qty });
+    addToCart({ slug: p.slug, size: state.size, finish: state.finish, qty: state.qty, ...(currentDesign ? { design: currentDesign } : {}) });
     toast(`${p.name} added — ${state.qty} pcs`);
   });
 
