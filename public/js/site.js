@@ -86,6 +86,8 @@ function initDesignPanel() {
   const previewImage = $("[data-design-image-preview]", panel);
   const textInput = $("[data-design-text]", panel);
   const fontSelect = $("[data-design-font]", panel);
+  const fontSearch = $("[data-design-font-search]", panel);
+  const fontCount = $("[data-design-font-count]", panel);
   const imageInput = $("[data-design-image]", panel);
   const colors = $$("[data-design-colors] [data-color]", panel);
   let image = null;
@@ -114,6 +116,38 @@ function initDesignPanel() {
 
   textInput?.addEventListener("input", paint);
   fontSelect?.addEventListener("change", paint);
+
+  // Live font search: filter options by label/family, hide empty optgroups
+  if (fontSearch && fontSelect) {
+    const applyFontFilter = () => {
+      const q = fontSearch.value.trim().toLowerCase();
+      let visible = 0;
+      for (const opt of fontSelect.querySelectorAll("option")) {
+        const text = opt.textContent.toLowerCase();
+        const fam = opt.value.toLowerCase();
+        const match = !q || text.includes(q) || fam.includes(q);
+        opt.hidden = !match;
+        if (match) visible++;
+      }
+      for (const group of fontSelect.querySelectorAll("optgroup")) {
+        const groupOpts = group.querySelectorAll("option");
+        const groupVisible = [...groupOpts].some((o) => !o.hidden);
+        group.hidden = !groupVisible;
+      }
+      if (fontCount) fontCount.textContent = String(visible);
+      // If the selected option got filtered out, jump to the first visible one
+      const current = fontSelect.selectedOptions[0];
+      if (current?.hidden) {
+        const firstVisible = fontSelect.querySelector("option:not([hidden])");
+        if (firstVisible) {
+          fontSelect.value = firstVisible.value;
+          paint();
+        }
+      }
+    };
+    fontSearch.addEventListener("input", applyFontFilter);
+    applyFontFilter();
+  }
   colors.forEach((btn) => {
     btn.addEventListener("click", () => {
       colors.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));

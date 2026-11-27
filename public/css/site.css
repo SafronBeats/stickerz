@@ -1426,6 +1426,48 @@ table.matrix { width: 100%; border-collapse: collapse; min-width: 430px; }
 .design-img-wrap { position: absolute; inset: 0; display: grid; place-items: center; }
 .design-field { display: grid; gap: 0.35rem; }
 .design-field > label { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-soft); }
+.design-field input[type="search"] {
+  width: 100%;
+  border: 2px solid var(--ink);
+  background: var(--paper-2);
+  padding: 0.45rem 0.6rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  border-radius: 6px 6px 0 0;
+  border-bottom: 0;
+}
+.design-field input[type="search"]:focus { outline: 2px solid var(--acid); }
+.design-count {
+  margin-left: 0.4rem;
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 10px;
+  padding: 0.05rem 0.45rem;
+  font-size: 0.6rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.design-field select[data-design-font] {
+  border-radius: 0 0 6px 6px;
+  max-height: 12rem;
+}
+.design-field optgroup {
+  font-weight: 800;
+  color: var(--ink);
+  background: var(--acid);
+  text-transform: uppercase;
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  padding: 0.2rem;
+}
+.design-field option {
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--paper);
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.85rem;
+}
 .design-field input[type="text"], .design-field select {
   width: 100%;
   border: 2px solid var(--ink);
@@ -1602,3 +1644,80 @@ table.matrix { width: 100%; border-collapse: collapse; min-width: 430px; }
 @font-face { font-family: "Storm Gust"; src: url("/assets/fonts/dafont-110-storm_gust-Storm-Gust.otf") format("opentype"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Swamp Witch"; src: url("/assets/fonts/dafont-110-swamp_witch-Swamp-Witch.ttf") format("truetype"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Who asks Satan"; src: url("/assets/fonts/dafont-110-who_asks_satan-who-asks-satan.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+
+/* comic/videogame/popculture fonts from dafont.com */
+@font-face { font-family: "Action Comics"; src: url("/assets/fonts/dafont-102-action_comics-Action-Comics.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Anime Ace BB"; src: url("/assets/fonts/dafont-102-anime_ace_bb-animeace2_bld.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Badaboom BB"; src: url("/assets/fonts/dafont-102-badaboom_bb-BADABB__.TTF") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Bakso Sapi"; src: url("/assets/fonts/dafont-102-bakso_sapi-BaksoSapi.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Barber Chop"; src: url("/assets/fonts/dafont-102-barber_chop-BarberChop.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Bouncy"; src: url("/assets/fonts/dafont-102-bouncy_2-Bouncy-Black-PERSONAL_USE_ONLY.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Cakecafe"; src: url("/assets/fonts/dafont-102-cakecafe-Cakecafe.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Chocolate Crispy"; src: url("/assets/fonts/dafont-102-chocolate_crispy-Chocolate-Crispy.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Comic Neue Sans ID"; src: url("/assets/fonts/dafont-102-comicneuesansid-ComicNeueSansID.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Comix Loud"; src: url("/assets/fonts/dafont-102-comix_loud-Comix-Loud.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Fighting Spirit"; src: url("/assets/fonts/dafont-102-fighting_spirit_tbs-Fighting-Spirit-2.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Heroes Legend"; src: url("/assets/fonts/dafont-102-heroes_legend-Heroes-Legend-Hollow.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Hey Comic"; src: url("/assets/fonts/dafont-102-hey_comic-Hey-Comic.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Hogfish"; src: url("/assets/fonts/dafont-102-hogfish-Hogfish-DEMO.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Janda Manatee"; src: url("/assets/fonts/dafont-102-janda_manatee-JandaManateeBubble.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Ka Blam"; src: url("/assets/fonts/dafont-102-ka_blam-Ka-Blam.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Ka-Boing!"; src: url("/assets/fonts/dafont-102-ka_boing-Ka-Boing!.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "KG Happy"; src: url("/assets/fonts/dafont-102-kg_happy-KGHAPPY.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Kids Magazine"; src: url("/assets/fonts/dafont-102-kids_magazine-Kids-Magazine.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Komika Axis"; src: url("/assets/fonts/dafont-102-komika_axis-KOMIKAX_.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Mabook"; src: url("/assets/fonts/dafont-102-mabook-Mabook.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Manga Temple"; src: url("/assets/fonts/dafont-102-manga_temple-mangat.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Oups"; src: url("/assets/fonts/dafont-102-oups-Oups.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Super Squad"; src: url("/assets/fonts/dafont-102-super_squad-Super-Squad-Italic.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "The Amazing Spider-Man"; src: url("/assets/fonts/dafont-102-the_amazing_spider_man-The-Amazing-Spider-Man.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Amusement Park"; src: url("/assets/fonts/dafont-709-amusement_park-amusement-park.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Arcade"; src: url("/assets/fonts/dafont-709-arcade-ARCADE__.TTF") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Casino"; src: url("/assets/fonts/dafont-709-casino-Casino.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Chess"; src: url("/assets/fonts/dafont-709-chess-CHEQ_TT.TTF") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Chess Maya"; src: url("/assets/fonts/dafont-709-chess_maya-MAYAFONT.TTF") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Controllers"; src: url("/assets/fonts/dafont-709-controllers-Controllers.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Final Fantasy Elements"; src: url("/assets/fonts/dafont-709-final_fantasy_eleme-FinalFantasyElements.TTF") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Hoyle Playing Cards"; src: url("/assets/fonts/dafont-709-hoyle_playing_cards-Hoyle-Playing-Cards.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Invaders"; src: url("/assets/fonts/dafont-709-invaders-INVADERS.TTF") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Invaders from Space"; src: url("/assets/fonts/dafont-709-invaders_from_space-invaders.from.space.[fontvir.us].ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Jigsaw Pieces TFB"; src: url("/assets/fonts/dafont-709-jigsaw_pieces_tfb-jigsaw-pieces-tfb.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "KG Build A Game"; src: url("/assets/fonts/dafont-709-kg_build_a_game-KGBuildAGame.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Legend Of Zelda TriFont"; src: url("/assets/fonts/dafont-709-legend_of_zelda_trifont-Legend-Of-Zelda-TriFont.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "MarioBros"; src: url("/assets/fonts/dafont-709-mariobros-mario.bros.(drunkenbatz).[fontvir.us].ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Markbats 8"; src: url("/assets/fonts/dafont-709-markbats_8-Markbats8-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "MegaMan"; src: url("/assets/fonts/dafont-709-megaman-MegaMan.[fontvir.us].ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Playing Cards"; src: url("/assets/fonts/dafont-709-playing_cards-CARDS.TTF") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Pokemon Pixels"; src: url("/assets/fonts/dafont-709-pokemon_pixels_1-POKPIX1.TTF") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Puzzle"; src: url("/assets/fonts/dafont-709-puzzle-Puzzle.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Simpledice"; src: url("/assets/fonts/dafont-709-simpledice-Simpledice-Regular.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Sonic Mega Font"; src: url("/assets/fonts/dafont-709-sonic_mega_font-SONIC.TTF") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Sonico"; src: url("/assets/fonts/dafont-709-sonico-sonic.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Super Street Fighter Hyper Fonting"; src: url("/assets/fonts/dafont-709-super_street_fighter_hyper_fonting-Super-Street-Fighter.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Taito All Stars"; src: url("/assets/fonts/dafont-709-taito_all_stars-tas2k3.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Video Games"; src: url("/assets/fonts/dafont-709-video_games-video-games.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Anime Attack On Titan Image"; src: url("/assets/fonts/dafont-716-anime_attack_on_titan_image-Anime-Attack-On-Titan-Image.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Annon"; src: url("/assets/fonts/dafont-716-annon-unown.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Aurebesh"; src: url("/assets/fonts/dafont-716-aurebesh-Aurebesh-Bold-Italic.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Aurebesh AF"; src: url("/assets/fonts/dafont-716-aurebesh_af-AurebeshAF-Canon.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Azudings 1"; src: url("/assets/fonts/dafont-716-azudings_1-azu1.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Bat Fight"; src: url("/assets/fonts/dafont-716-bat_fight-batfight-2.0.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Cartoon 1994"; src: url("/assets/fonts/dafont-716-cartoon_1994-CARTOON-1994.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Disney family 1"; src: url("/assets/fonts/dafont-716-disney_family_1-Disney-family-1.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Dragon Ball"; src: url("/assets/fonts/dafont-716-dragon_ball-dragon_b.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Garfield Hates Mondays Loves Fonts"; src: url("/assets/fonts/dafont-716-garfield_hates_mondays_loves_fonts-Garfield.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Hall of Heroes"; src: url("/assets/fonts/dafont-716-hall_of_heroes-hallheroes.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Harry Potter and the Dingbats"; src: url("/assets/fonts/dafont-716-harry_potter_and_the_dingbats-harry_potter_and_the_dingbat_font.TTF") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "LMS Pokemon Master"; src: url("/assets/fonts/dafont-716-lms_pokemon_master-LMS-Pokemon-Master-DingBat.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Matrix Code NFI"; src: url("/assets/fonts/dafont-716-matrix_code_nfi-matrix-code-nfi.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Mickey M TFB"; src: url("/assets/fonts/dafont-716-mickey_m_tfb-mickey-m-tfb.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Peanuts Gang Dings"; src: url("/assets/fonts/dafont-716-peanuts_gang_dings-Peanuts_Gang_Dingbats.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Pokemon Kiddy Ding"; src: url("/assets/fonts/dafont-716-pokemon_kiddy_ding-Pokemon-Kiddy-Ding.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Robofan Symbol"; src: url("/assets/fonts/dafont-716-robofan_symbol-Robofan-Symbol.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Seven Arts"; src: url("/assets/fonts/dafont-716-seven_arts-Seven-Arts-Icons.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "SF Distant Galaxy Symbols"; src: url("/assets/fonts/dafont-716-sf_distant_symbols-SF-Distant-Galaxy-Symbols.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Snoopy Dings"; src: url("/assets/fonts/dafont-716-snoopy_dings-Snoopy_Dings.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "StarWars Kit"; src: url("/assets/fonts/dafont-716-starwars_kit-StarWars.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "T.V."; src: url("/assets/fonts/dafont-716-t_v-T.V..ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "The Walking Dead"; src: url("/assets/fonts/dafont-716-the_walking_dead-The-Walking-Dead.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Vintage Classics Disney"; src: url("/assets/fonts/dafont-716-vintage_classics_disney-Vintage-Classics-Disney.ttf") format("truetype"); font-weight: 400; font-display: swap; }
