@@ -1729,3 +1729,30 @@ table.matrix { width: 100%; border-collapse: collapse; min-width: 430px; }
 .design-home .opt-label h3 { color: var(--paper); }
 .design-home .opt-help { color: var(--paper-2); }
 .design-home-note { text-align: center; margin-top: 1.4rem; }
+
+/* Destroy fonts from dafont.com cat=109 */
+@font-face { font-family: "Bad Grunge"; src: url("/assets/fonts/dafont-109-bad_grunge-BAD-GRUNGE.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "28 Days Later"; src: url("/assets/fonts/dafont-109-28_days_later-28-Days-Later.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Sidewalk"; src: url("/assets/fonts/dafont-109-sidewalk-sidewalk.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Crash test dummy"; src: url("/assets/fonts/dafont-109-crash_test_dummy-Crash-test-dummy.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Hit me, punk!"; src: url("/assets/fonts/dafont-109-hit_me_punk-Hit-me,-punk!-01.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Cracked Bold"; src: url("/assets/fonts/dafont-109-cracked_bold-CrackedBold-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "A Bite"; src: url("/assets/fonts/dafont-109-a_bite-ABITE.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "City Burn"; src: url("/assets/fonts/dafont-109-city_burn-cityburn-⌐.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "1 Punk"; src: url("/assets/fonts/dafont-109-1_punk-1-Punk.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Nowharehouse"; src: url("/assets/fonts/dafont-109-nowharehouse-Nowharehouse.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Hatch"; src: url("/assets/fonts/dafont-109-hatch-Hatch.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Broken Detroit"; src: url("/assets/fonts/dafont-109-broken_detroit-Broken-Detroit---PERSONAL-USE-ONLY.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Got heroin?"; src: url("/assets/fonts/dafont-109-got_heroin-Got_Heroin.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Rock's Death"; src: url("/assets/fonts/dafont-109-rock_s_death-Rock's-Death.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Punk Kid"; src: url("/assets/fonts/dafont-109-punk_kid-punk-kid.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Trashco"; src: url("/assets/fonts/dafont-109-trashco-trashco.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Damageplan"; src: url("/assets/fonts/dafont-109-damageplan-DAMAGEPLAN-PERSONAL-USE.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Dead Secretary"; src: url("/assets/fonts/dafont-109-dead_secretary-DeadSecretary.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Destruction Manual"; src: url("/assets/fonts/dafont-109-destruction_manual-Destruction-Manual.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Broken 15"; src: url("/assets/fonts/dafont-109-broken15-BROKEN15.TTF") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Due Date"; src: url("/assets/fonts/dafont-109-due_date-DUE.TTF") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Cybrpnuk"; src: url("/assets/fonts/dafont-109-cybrpnuk-Cybrpnuk2.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Complete Destroy"; src: url("/assets/fonts/dafont-109-complete_destroy-Complete-Destroy.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Hulkbusters"; src: url("/assets/fonts/dafont-109-hulkbusters-hulk3d2.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Base 02"; src: url("/assets/fonts/dafont-109-base_02-Base-02.ttf") format("truetype"); font-weight: 400; font-display: swap; }
