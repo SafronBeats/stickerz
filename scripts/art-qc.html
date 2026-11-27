@@ -1,0 +1,16 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Art QC</title>
+<style>
+  body{background:#F2E8D2;font-family:monospace;margin:24px}
+  .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:18px}
+  figure{margin:0;background:#fff;padding:10px;border:1px solid #12100E}
+  img{width:100%;display:block;background:#F2E8D2}
+  figcaption{font-size:11px;padding-top:6px}
+</style></head><body>
+<h1>Sticker art QC</h1>
+<div class="grid" id="g"></div>
+<script>
+const names=["45-rpm","adapter","advisory","badge","bill","boom-bap","boombox","chain","crew","crown","fresh","headphones","mic","peel","spray","ticket","token","up-all-night","woofer"];
+document.getElementById('g').innerHTML=names.map(n=>`<figure><img src="../public/assets/stickers/${n}.svg"><figcaption>${n}</figcaption></figure>`).join('');
+</script>
+</body></html>

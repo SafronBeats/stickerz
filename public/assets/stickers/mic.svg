@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400" role="img">
+    <g transform="rotate(18 200 200)">
+      <circle cx="200" cy="128" r="62" fill="#3A342C" stroke="#12100E" stroke-width="10"/>
+      <path d="M138 128h124M200 66v124M156 84l88 88M244 84l-88 88" stroke="#12100E" stroke-width="3" opacity=".7"/>
+      <rect x="168" y="186" width="64" height="16" fill="#FF4A17" stroke="#12100E" stroke-width="6"/>
+      <path d="M174 202h52l-7 84h-38z" fill="#2B2722" stroke="#12100E" stroke-width="8"/>
+      <rect x="180" y="286" width="40" height="16" rx="4" fill="#12100E"/>
+      <path d="M200 302c0 22 46 18 46 44s-40 22-40 8" fill="none" stroke="#12100E" stroke-width="7"/>
+      <text x="200" y="376" font-size="13" fill="#12100E" text-anchor="middle" letter-spacing="6" font-family="Courier New, monospace" font-weight="700">CHECK ONE TWO</text>
+    </g>
+  </svg>

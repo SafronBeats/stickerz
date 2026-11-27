@@ -1,0 +1,14 @@
+{
+  "name": "stickerz",
+  "version": "1.0.0",
+  "private": true,
+  "description": "STICKERZ — custom stickers for hip hop artists. Zero-dependency Node storefront (Stripe + PayPal).",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "build:art": "node scripts/build-art.mjs",
+    "check": "node scripts/check.mjs"
+  },
+  "engines": { "node": ">=20" }
+}

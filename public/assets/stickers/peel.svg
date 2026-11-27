@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400" role="img">
+    <g transform="rotate(-6 200 200)">
+      <rect x="62" y="104" width="276" height="216" rx="6" fill="#FF4A17" stroke="#12100E" stroke-width="10"/>
+      <path d="M282 104h56v56z" fill="#F2E8D2" stroke="#12100E" stroke-width="10"/>
+      <path d="M282 104c34 2 58 22 56 56" fill="#12100E" opacity=".18"/>
+      <rect x="78" y="120" width="238" height="184" fill="none" stroke="#12100E" stroke-width="2" stroke-dasharray="5 6"/>
+      <text x="186" y="190" font-size="46" fill="#12100E" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900">PEEL</text>
+      <text x="186" y="240" font-size="46" fill="#F2E8D2" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900">&amp; STICK</text>
+      <path d="M100 276h100" stroke="#12100E" stroke-width="7"/>
+      <path d="M182 262l26 14-26 14z" fill="#12100E"/>
+      <path d="M96 340c40 18 92 18 132 0" stroke="#12100E" stroke-width="3" fill="none" stroke-dasharray="3 7"/>
+    </g>
+  </svg>

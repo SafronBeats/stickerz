@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sticker photo treatment — lab</title>
+<style>
+  @font-face{font-family:Anton;src:url(/assets/fonts/anton-400.woff2) format("woff2");font-display:swap}
+  @font-face{font-family:Archivo;src:url(/assets/fonts/archivo-800.woff2) format("woff2");font-weight:800;font-display:swap}
+  @font-face{font-family:Archivo;src:url(/assets/fonts/archivo-400.woff2) format("woff2");font-weight:400;font-display:swap}
+  *{box-sizing:border-box}
+  body{margin:0;background:#efe5cd;color:#12100e;font-family:Archivo,system-ui,sans-serif}
+  .bar{padding:22px 28px;border-bottom:3px solid #12100e;display:flex;gap:16px;align-items:baseline;flex-wrap:wrap}
+  .bar h1{font-family:Anton,sans-serif;font-weight:400;text-transform:uppercase;font-size:30px;margin:0;letter-spacing:-.01em}
+  .bar p{margin:0;font-size:13px;color:#554c40;max-width:70ch}
+  .cols{display:grid;grid-template-columns:repeat(3,1fr)}
+  .col{border-right:2px solid #12100e;padding:18px}
+  .col:last-child{border-right:0}
+  .colhead{font-family:Anton,sans-serif;text-transform:uppercase;font-size:15px;letter-spacing:.08em;margin-bottom:4px}
+  .coldesc{font-size:11.5px;color:#554c40;margin-bottom:14px;min-height:32px}
+  .stack{display:grid;gap:14px}
+
+  /* ---------- A: current flat treatment ---------- */
+  .flat{
+    aspect-ratio:1;border:2px solid #12100e;background:#e5d9bd;
+    background-image:radial-gradient(circle,rgba(18,16,14,.18) 1px,transparent 1.1px);
+    background-size:8px 8px;display:grid;place-items:center;position:relative;overflow:hidden;
+  }
+  .flat img{width:70%;transform:rotate(-2deg);filter:drop-shadow(0 8px 10px rgba(18,16,14,.22))}
+
+  /* ---------- B/C: photographic treatment ---------- */
+  .shot{
+    aspect-ratio:1;position:relative;overflow:hidden;border:2px solid #12100e;
+    display:grid;place-items:center;isolation:isolate;
+  }
+  .shot.light{
+    background:
+      radial-gradient(120% 90% at 62% 18%, #ffffff 0%, #f2efe9 34%, #d9d3c7 72%, #bdb6a8 100%);
+  }
+  .shot.dark{
+    background:
+      radial-gradient(110% 85% at 38% 12%, #4a4540 0%, #2b2723 38%, #171412 78%, #0d0b0a 100%);
+  }
+  /* surface grain + soft light falloff so it reads as a photograph */
+  .shot::after{
+    content:"";position:absolute;inset:0;z-index:5;pointer-events:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+    opacity:.16;mix-blend-mode:overlay;
+  }
+  .shot .vignette{position:absolute;inset:0;z-index:4;pointer-events:none;
+    background:radial-gradient(105% 80% at 50% 42%,transparent 40%,rgba(0,0,0,.28) 100%)}
+  .shot.dark .vignette{background:radial-gradient(105% 80% at 50% 42%,transparent 32%,rgba(0,0,0,.55) 100%)}
+
+  .peel{position:relative;width:64%;transform:perspective(1000px) rotateX(7deg) rotateZ(-2.5deg);transform-style:preserve-3d}
+  .peel img{
+    width:100%;display:block;position:relative;z-index:2;
+    /* white die-cut edge, then contact shadow */
+    filter:
+      drop-shadow(2px 0 0 #f7f0de) drop-shadow(-2px 0 0 #f7f0de)
+      drop-shadow(0 2px 0 #f7f0de) drop-shadow(0 -2px 0 #f7f0de)
+      drop-shadow(1.5px 1.5px 0 #f7f0de) drop-shadow(-1.5px -1.5px 0 #f7f0de)
+      drop-shadow(1.5px -1.5px 0 #f7f0de) drop-shadow(-1.5px 1.5px 0 #f7f0de)
+      drop-shadow(0 22px 16px rgba(0,0,0,.42));
+  }
+  /* specular sheen clipped to the sticker's own alpha */
+  .peel .sheen{
+    position:absolute;inset:0;z-index:3;pointer-events:none;
+    background:linear-gradient(112deg,rgba(255,255,255,.85) 2%,rgba(255,255,255,0) 34%,rgba(255,255,255,.28) 48%,rgba(255,255,255,0) 62%,rgba(255,255,255,.4) 88%);
+    -webkit-mask:var(--src) center/contain no-repeat;
+    mask:var(--src) center/contain no-repeat;
+    mix-blend-mode:screen;opacity:.55;
+  }
+  .peel .gloss{
+    position:absolute;inset:0;z-index:3;pointer-events:none;
+    background:radial-gradient(80% 60% at 30% 12%,rgba(255,255,255,.55),transparent 60%);
+    -webkit-mask:var(--src) center/contain no-repeat;
+    mask:var(--src) center/contain no-repeat;
+    mix-blend-mode:overlay;opacity:.5;
+  }
+
+  /* ---------- D: real photo surface ---------- */
+  .onphoto{aspect-ratio:1;position:relative;overflow:hidden;border:2px solid #12100e}
+  .onphoto img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:saturate(.85) contrast(1.05)}
+  .onphoto .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.12),rgba(0,0,0,.3))}
+  .onphoto .peel{position:absolute;width:34%;left:33%;top:34%}
+  .onphoto .peel img{filter:drop-shadow(2px 0 0 #f7f0de) drop-shadow(-2px 0 0 #f7f0de) drop-shadow(0 2px 0 #f7f0de) drop-shadow(0 -2px 0 #f7f0de) drop-shadow(0 10px 14px rgba(0,0,0,.55))}
+  .wide{grid-column:1/-1;border-top:2px solid #12100e;padding:18px}
+  .wgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .cap{font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:800;margin-top:6px;color:#554c40}
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>Photo treatment — test</h1>
+  <p>Same six designs, three ways: current flat art, a studio-style photographic render, and a composite on a real photo. Judge at this size — it's roughly how a product card would look.</p>
+</div>
+
+<div class="cols">
+  <div class="col">
+    <div class="colhead">A · Current flat</div>
+    <div class="coldesc">Vector on halftone paper. Honest, poster-like, zero photographic cues.</div>
+    <div class="stack">
+      <div class="flat"><img src="/assets/stickers/boom-bap.svg" alt=""></div>
+      <div class="flat"><img src="/assets/stickers/chain.svg" alt=""></div>
+      <div class="flat"><img src="/assets/stickers/crown.svg" alt=""></div>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="colhead">B · Photo render, light</div>
+    <div class="coldesc">White die-cut edge, gloss sweep, perspective, contact shadow — reads as a photographed sticker.</div>
+    <div class="stack">
+      <div class="shot light"><span class="vignette"></span>
+        <div class="peel" style="--src:url(/assets/stickers/boom-bap.svg)"><img src="/assets/stickers/boom-bap.svg" alt=""><span class="sheen"></span><span class="gloss"></span></div>
+      </div>
+      <div class="shot light"><span class="vignette"></span>
+        <div class="peel" style="--src:url(/assets/stickers/chain.svg)"><img src="/assets/stickers/chain.svg" alt=""><span class="sheen"></span><span class="gloss"></span></div>
+      </div>
+      <div class="shot light"><span class="vignette"></span>
+        <div class="peel" style="--src:url(/assets/stickers/crown.svg)"><img src="/assets/stickers/crown.svg" alt=""><span class="sheen"></span><span class="gloss"></span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="colhead">C · Photo render, dark</div>
+    <div class="coldesc">Same treatment on a dark studio sweep. Foil and glitter finishes would read strongest here.</div>
+    <div class="stack">
+      <div class="shot dark"><span class="vignette"></span>
+        <div class="peel" style="--src:url(/assets/stickers/boombox.svg)"><img src="/assets/stickers/boombox.svg" alt=""><span class="sheen"></span><span class="gloss"></span></div>
+      </div>
+      <div class="shot dark"><span class="vignette"></span>
+        <div class="peel" style="--src:url(/assets/stickers/45-rpm.svg)"><img src="/assets/stickers/45-rpm.svg" alt=""><span class="sheen"></span><span class="gloss"></span></div>
+      </div>
+      <div class="shot dark"><span class="vignette"></span>
+        <div class="peel" style="--src:url(/assets/stickers/fresh.svg)"><img src="/assets/stickers/fresh.svg" alt=""><span class="sheen"></span><span class="gloss"></span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="wide">
+  <div class="colhead">D · Composited on a real photograph</div>
+  <div class="coldesc">The photo-render dropped onto a stock desktop shot. This is the closest to actual product photography.</div>
+  <div class="wgrid">
+    <div><div class="onphoto"><img class="bg" src="/assets/photos/d-1541807084-5c52b6b3adef.jpg" alt=""><span class="shade"></span>
+      <div class="peel" style="--src:url(/assets/stickers/crown.svg)"><img src="/assets/stickers/crown.svg" alt=""><span class="sheen"></span></div></div><div class="cap">On a laptop lid</div></div>
+    <div><div class="onphoto"><img class="bg" src="/assets/photos/d-1496181133206-80ce9b88a853.jpg" alt=""><span class="shade"></span>
+      <div class="peel" style="--src:url(/assets/stickers/boom-bap.svg)"><img src="/assets/stickers/boom-bap.svg" alt=""><span class="sheen"></span></div></div><div class="cap">On a desk</div></div>
+    <div><div class="onphoto"><img class="bg" src="/assets/photos/c-1519389950473-47ba0277781c.jpg" alt=""><span class="shade"></span>
+      <div class="peel" style="--src:url(/assets/stickers/chain.svg)"><img src="/assets/stickers/chain.svg" alt=""><span class="sheen"></span></div></div><div class="cap">On a work surface</div></div>
+    <div><div class="onphoto"><img class="bg" src="/assets/photos/d-1587614382346-4ec70e388b28.jpg" alt=""><span class="shade"></span>
+      <div class="peel" style="--src:url(/assets/stickers/boombox.svg)"><img src="/assets/stickers/boombox.svg" alt=""><span class="sheen"></span></div></div><div class="cap">On a flat lay</div></div>
+  </div>
+</div>
+</body>
+</html>

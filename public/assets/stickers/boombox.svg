@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400" role="img">
+    <g transform="rotate(-3 200 200)">
+      <path d="M96 118h208" stroke="#12100E" stroke-width="18" stroke-linecap="round"/>
+      <path d="M96 118v14M304 118v14" stroke="#12100E" stroke-width="18" stroke-linecap="round"/>
+      <rect x="28" y="128" width="344" height="198" rx="22" fill="#12100E"/>
+      <rect x="44" y="144" width="312" height="166" rx="12" fill="#1E1B17" stroke="#FF4A17" stroke-width="4"/>
+      <g>
+        <circle cx="112" cy="228" r="54" fill="#12100E" stroke="#FF4A17" stroke-width="6"/>
+        <circle cx="112" cy="228" r="38" fill="none" stroke="#4A443C" stroke-width="3"/>
+        <circle cx="112" cy="228" r="22" fill="#F2E8D2"/><circle cx="112" cy="228" r="8" fill="#12100E"/>
+        <circle cx="288" cy="228" r="54" fill="#12100E" stroke="#FF4A17" stroke-width="6"/>
+        <circle cx="288" cy="228" r="38" fill="none" stroke="#4A443C" stroke-width="3"/>
+        <circle cx="288" cy="228" r="22" fill="#F2E8D2"/><circle cx="288" cy="228" r="8" fill="#12100E"/>
+      </g>
+      <rect x="168" y="166" width="64" height="52" rx="4" fill="#F2E8D2" stroke="#12100E" stroke-width="4"/>
+      <circle cx="186" cy="192" r="9" fill="#12100E"/><circle cx="214" cy="192" r="9" fill="#12100E"/>
+      <path d="M176 205h48" stroke="#12100E" stroke-width="4"/>
+      <g fill="#FFD23F">
+        <rect x="170" y="232" width="8" height="22" rx="2"/><rect x="184" y="238" width="8" height="16" rx="2"/>
+        <rect x="198" y="226" width="8" height="28" rx="2"/><rect x="212" y="236" width="8" height="18" rx="2"/>
+        <rect x="226" y="242" width="8" height="12" rx="2"/>
+      </g>
+      <g stroke="#12100E" stroke-width="3" fill="#F2E8D2">
+        <circle cx="176" cy="282" r="9"/><circle cx="224" cy="282" r="9"/>
+      </g>
+      <path d="M304 140 336 74" stroke="#12100E" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="337" cy="70" r="7" fill="#FFD23F"/>
+      <text x="200" y="312" font-size="11" fill="#F2E8D2" text-anchor="middle" letter-spacing="5" font-family="Courier New, monospace" font-weight="700">STICKERZ SOUND SYSTEM</text>
+      <g transform="translate(46,296)"><rect width="46" height="16" rx="3" fill="#FF4A17"/>
+      <text x="23" y="12" font-size="10" fill="#12100E" text-anchor="middle" letter-spacing="1" font-family="Courier New, monospace" font-weight="700">BASS</text></g>
+    </g>
+  </svg>

@@ -1,0 +1,623 @@
+// STICKERZ client. Cart lives in localStorage; every price is re-quoted by the
+// server before it is shown in the cart or charged at checkout.
+
+const CART_KEY = "sz_cart_v1";
+const PROMO_KEY = "sz_promo_v1";
+const TICK = 50;
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+const money = (cents) =>
+  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format((Number(cents) || 0) / 100);
+
+const roundTick = (cents) => Math.max(0, Math.round(cents / TICK) * TICK);
+
+function readJSON(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+function writeJSON(key, val) {
+  try {
+    localStorage.setItem(key, JSON.stringify(val));
+  } catch {
+    /* private mode */
+  }
+}
+
+const getCart = () => (Array.isArray(readJSON(CART_KEY, [])) ? readJSON(CART_KEY, []) : []);
+const setCart = (items) => {
+  writeJSON(CART_KEY, items);
+  refreshCount();
+};
+const getPromo = () => localStorage.getItem(PROMO_KEY) || "";
+const setPromo = (code) => {
+  if (code) localStorage.setItem(PROMO_KEY, code);
+  else localStorage.removeItem(PROMO_KEY);
+};
+
+function refreshCount() {
+  const n = getCart().reduce((sum, i) => sum + (Number(i.qty) || 0), 0);
+  $$("[data-cart-count]").forEach((el) => {
+    el.textContent = n > 99 ? "99+" : String(n);
+  });
+}
+
+let toastTimer;
+function toast(msg) {
+  const el = $("[data-toast]");
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 3200);
+}
+
+function addToCart(line) {
+  const cart = getCart();
+  const i = cart.findIndex((l) => l.slug === line.slug && l.size === line.size && l.finish === line.finish);
+  if (i >= 0) cart[i].qty = Math.max(1, Number(cart[i].qty) + Number(line.qty));
+  else cart.push({ slug: line.slug, size: line.size, finish: line.finish, qty: Number(line.qty) });
+  setCart(cart);
+}
+
+// ------------------------------------------------------------------ pricing mirror
+// Same formula as lib/pricing.js: size-scaled ladder value, finish multiplier,
+// size upcharge, then rounded to the $0.50 tick.
+function priceFor(p, sizeKey, finishKey, rawQty) {
+  const size = p.sizes.find((s) => s.key === sizeKey) || p.sizes[0];
+  const finish = (p.finishes || []).find((f) => f.key === finishKey) || (p.finishes || [])[0];
+  const step = p.step || 1;
+  const q = Math.max(p.minQty || 1, Math.min(p.maxQty || 5000, Math.round((Number(rawQty) || p.minQty) / step) * step));
+  const ladder = p.ladder?.[size.key] || {};
+  let sized = ladder[String(q)];
+  if (sized == null) {
+    const keys = Object.keys(ladder).map(Number).sort((a, b) => a - b);
+    const near = keys.filter((k) => k <= q).pop();
+    sized = near != null ? ladder[String(near)] : 0;
+  }
+  const total = roundTick(sized * (finish?.mult || 1) + (size.add || 0) * q);
+  const minQty = p.minQty || 1;
+  const refSized = ladder[String(minQty)] ?? sized;
+  const refTotal = roundTick(refSized * (finish?.mult || 1) + (size.add || 0) * minQty);
+  const refUnit = refTotal / minQty;
+  const unit = q > 0 ? total / q : 0;
+  return {
+    qty: q,
+    total,
+    unit,
+    size,
+    finish,
+    savingsPct: refUnit > 0 ? Math.max(0, Math.round((1 - unit / refUnit) * 100)) : 0,
+  };
+}
+
+// ------------------------------------------------------------------ chrome
+function initChrome() {
+  refreshCount();
+
+  const burger = $("[data-burger]");
+  const mobile = $("[data-mobile-menu]");
+  if (burger && mobile) {
+    burger.addEventListener("click", () => {
+      const open = mobile.classList.toggle("open");
+      burger.setAttribute("aria-expanded", String(open));
+    });
+  }
+
+  const shopBtn = $(".nav-link-shop");
+  const menu = $("#shop-menu");
+  if (shopBtn && menu) {
+    shopBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      const open = menu.classList.toggle("open");
+      shopBtn.setAttribute("aria-expanded", String(open));
+    });
+    document.addEventListener("click", (e) => {
+      if (!menu.contains(e.target) && !shopBtn.contains(e.target)) {
+        menu.classList.remove("open");
+        shopBtn.setAttribute("aria-expanded", "false");
+      }
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        menu.classList.remove("open");
+        shopBtn.setAttribute("aria-expanded", "false");
+      }
+    });
+  }
+
+  $$("[data-faq] .faq-q").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const expanded = btn.getAttribute("aria-expanded") === "true";
+      const panel = document.getElementById(btn.getAttribute("aria-controls"));
+      btn.setAttribute("aria-expanded", String(!expanded));
+      if (panel) panel.hidden = expanded;
+    });
+  });
+
+  $$("[data-newsletter]").forEach((form) => {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const input = form.querySelector('input[type="email"]');
+      const note = form.parentElement.querySelector("[data-news-note]") || form.querySelector("[data-news-note]");
+      if (!input || !input.value.includes("@")) {
+        if (note) note.textContent = "Enter a valid email.";
+        return;
+      }
+      try {
+        const res = await fetch("/api/newsletter", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: input.value, source: location.pathname }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Try again.");
+        if (note) note.textContent = data.already ? "You're already on the list." : "You're in. Code STICKERZ10 is yours.";
+        input.value = "";
+      } catch (err) {
+        if (note) note.textContent = err.message;
+      }
+    });
+  });
+
+  const contact = $("[data-contact-form]");
+  if (contact) {
+    contact.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const note = $("[data-contact-note]");
+      const fd = Object.fromEntries(new FormData(contact));
+      try {
+        const res = await fetch("/api/contact", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(fd),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Try again.");
+        contact.reset();
+        if (note) note.textContent = "Sent. The crew will get back to you.";
+      } catch (err) {
+        if (note) note.textContent = err.message;
+      }
+    });
+  }
+
+  // one-click add buttons (samples, crew pass)
+  $$("[data-sample-add]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const slug = btn.getAttribute("data-slug");
+      addToCart({ slug, size: null, finish: null, qty: 1 });
+      toast("Added to cart");
+    });
+  });
+}
+
+// ------------------------------------------------------------------ product configurator
+function initProductPage() {
+  const root = $("[data-product-page]");
+  const dataEl = $("#product-data");
+  if (!root || !dataEl) return;
+
+  let p;
+  try {
+    p = JSON.parse(dataEl.textContent);
+  } catch {
+    return;
+  }
+
+  const state = { size: p.sizes[0].key, finish: (p.finishes[0] || {}).key, qty: p.minQty || 1 };
+  const totalEl = $("[data-buy-total]");
+  const perEl = $("[data-buy-per]");
+  const saveEl = $("[data-buy-save]");
+  const qtyInput = $("[data-qty-input]");
+
+  function paintMatrix() {
+    $$("[data-matrix] td button").forEach((btn) => {
+      const q = Number(btn.getAttribute("data-qty"));
+      const sizeKey = btn.getAttribute("data-size");
+      const priced = priceFor(p, sizeKey, state.finish, q);
+      const priceEl = btn.querySelector("[data-cell-price]");
+      const per = btn.querySelector("small");
+      if (priceEl) priceEl.textContent = money(priced.total);
+      if (per) per.textContent = `${money(priced.unit)}/ea`;
+      btn.setAttribute("aria-pressed", String(sizeKey === state.size && q === state.qty));
+    });
+  }
+
+  function paint() {
+    const q = priceFor(p, state.size, state.finish, state.qty);
+    state.qty = q.qty;
+    if (totalEl) totalEl.textContent = money(q.total);
+    if (perEl) perEl.textContent = `${money(q.unit)} each`;
+    if (saveEl) {
+      saveEl.hidden = q.savingsPct <= 0;
+      saveEl.textContent = `Save ${q.savingsPct}%`;
+    }
+    if (qtyInput) qtyInput.value = String(q.qty);
+    $$("[data-size-chips] .size-chip").forEach((b) =>
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-size") === state.size))
+    );
+    $$("[data-finish-chips] .finish-chip").forEach((b) =>
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-finish") === state.finish))
+    );
+    paintMatrix();
+  }
+
+  $$("[data-size-chips] .size-chip").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.size = btn.getAttribute("data-size");
+      paint();
+    });
+  });
+
+  $$("[data-finish-chips] .finish-chip").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.finish = btn.getAttribute("data-finish");
+      paint();
+    });
+  });
+
+  $$("[data-matrix] td button").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.size = btn.getAttribute("data-size");
+      state.qty = Number(btn.getAttribute("data-qty"));
+      paint();
+      $(".buy-box")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  });
+
+  $("[data-qty-apply]")?.addEventListener("click", () => {
+    if (!qtyInput) return;
+    state.qty = Number(qtyInput.value);
+    paint();
+  });
+  qtyInput?.addEventListener("change", () => {
+    state.qty = Number(qtyInput.value);
+    paint();
+  });
+
+  $("[data-add-to-cart]")?.addEventListener("click", () => {
+    addToCart({ slug: p.slug, size: state.size, finish: state.finish, qty: state.qty });
+    toast(`${p.name} added — ${state.qty} pcs`);
+  });
+
+  $$("[data-thumb]").forEach((thumb) => {
+    thumb.addEventListener("click", () => {
+      const img = $("[data-stage-img]");
+      if (img) img.src = thumb.getAttribute("data-thumb");
+      $$("[data-thumb]").forEach((t) => t.setAttribute("aria-pressed", String(t === thumb)));
+    });
+  });
+
+  paint();
+}
+
+// ------------------------------------------------------------------ homepage builder
+function initBuilder() {
+  const root = $("[data-builder]");
+  const payload = $("#quote-data");
+  if (!root || !payload) return;
+
+  let products;
+  try {
+    products = JSON.parse(payload.textContent);
+  } catch {
+    return;
+  }
+
+  const selProduct = $("[data-qb-product]", root);
+  const selSize = $("[data-qb-size]", root);
+  const selFinish = $("[data-qb-finish]", root);
+  const inputQty = $("[data-qb-qty]", root);
+  const outTotal = $("[data-qb-total]", root);
+  const outPer = $("[data-qb-per]", root);
+  const outSave = $("[data-qb-save]", root);
+  const outName = $("[data-qb-name]", root);
+  const outSize = $("[data-qb-size-out]", root);
+  const outFinish = $("[data-qb-finish-out]", root);
+  const outUnit = $("[data-qb-unit]", root);
+
+  const current = () => products.find((x) => x.slug === selProduct.value) || products[0];
+
+  function fillOptions() {
+    const p = current();
+    selSize.innerHTML = p.sizes.map((s) => `<option value="${s.key}">${s.label}</option>`).join("");
+    selFinish.innerHTML = p.finishes.length
+      ? p.finishes.map((f) => `<option value="${f.key}">${f.label}${f.mult > 1 ? ` (+${Math.round((f.mult - 1) * 100)}%)` : ""}</option>`).join("")
+      : `<option value="">Standard</option>`;
+    inputQty.min = String(p.minQty);
+    inputQty.max = String(p.maxQty);
+    inputQty.step = String(p.step || 1);
+    inputQty.value = String(Math.max(p.minQty, Math.min(p.maxQty, 100)));
+    paint();
+  }
+
+  function paint() {
+    const p = current();
+    const q = priceFor(p, selSize.value, selFinish.value, inputQty.value);
+    outTotal.textContent = money(q.total);
+    outPer.textContent = `${money(q.unit)} each · ${q.qty.toLocaleString("en-US")} total`;
+    if (outSave) {
+      outSave.hidden = q.savingsPct <= 0;
+      outSave.textContent = `Save ${q.savingsPct}% vs the smallest run`;
+    }
+    outName.textContent = p.name;
+    outSize.textContent = q.size.label;
+    outFinish.textContent = q.finish?.label || "Standard";
+    outUnit.textContent = money(q.unit);
+  }
+
+  selProduct.addEventListener("change", fillOptions);
+  [selSize, selFinish].forEach((el) => el.addEventListener("change", paint));
+  inputQty.addEventListener("input", paint);
+  $$("[data-qb-presets] .chip", root).forEach((chip) => {
+    chip.addEventListener("click", () => {
+      inputQty.value = chip.getAttribute("data-qty");
+      paint();
+    });
+  });
+
+  $("[data-qb-add]", root)?.addEventListener("click", () => {
+    const p = current();
+    const q = priceFor(p, selSize.value, selFinish.value, inputQty.value);
+    addToCart({ slug: p.slug, size: q.size.key, finish: q.finish?.key, qty: q.qty });
+    toast(`${p.name} added — ${q.qty} pcs`);
+  });
+
+  fillOptions();
+}
+
+// ------------------------------------------------------------------ cart page
+function initCartPage() {
+  const root = $("[data-cart-page]");
+  if (!root) return;
+  const linesEl = $("[data-cart-lines]");
+  const promoForm = $("[data-promo-form]");
+  const promoNote = $("[data-promo-note]");
+  let last = null;
+
+  if (promoForm) promoForm.querySelector("input").value = getPromo();
+
+  async function render() {
+    const items = getCart();
+    if (!items.length) {
+      linesEl.innerHTML = `<div class="empty"><h2>Nothing in the cart.</h2><p>The run starts with one design.</p><a class="btn btn-primary" href="/shop">Shop every format</a></div>`;
+      $$("[data-sum-subtotal]").forEach((e) => (e.textContent = money(0)));
+      $$("[data-sum-total]").forEach((e) => (e.textContent = money(0)));
+      $("[data-sum-discount-row]")?.setAttribute("hidden", "");
+      $("[data-checkout-link]")?.setAttribute("aria-disabled", "true");
+      return;
+    }
+    let data;
+    try {
+      const res = await fetch("/api/cart", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items, promo: getPromo() }),
+      });
+      data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not price the cart.");
+    } catch (err) {
+      linesEl.innerHTML = `<div class="empty"><h2>Couldn’t price that.</h2><p>${err.message}</p></div>`;
+      return;
+    }
+    last = data;
+
+    // prune lines the server rejected
+    if (data.errors?.length) {
+      setCart(data.items.map((i) => ({ slug: i.slug, size: i.size, finish: i.finish, qty: i.qty })));
+    }
+
+    linesEl.innerHTML = data.items
+      .map(
+        (i) => `<div class="cart-line" data-line="${encodeURIComponent(i.slug)}|${encodeURIComponent(i.size)}|${encodeURIComponent(i.finish)}">
+        <div class="cart-line-art"><img src="/assets/stickers/${i.art}.svg" alt="" /></div>
+        <div>
+          <h3>${i.name}</h3>
+          <div class="cl-meta">${i.sizeLabel}${i.finishLabel ? ` · ${i.finishLabel}` : ""} · ${money(i.unit)} each</div>
+          <div class="cl-controls">
+            <div class="qty-stepper">
+              <button type="button" data-dec aria-label="Decrease quantity">−</button>
+              <input type="number" value="${i.qty}" min="1" step="${i.kind === "apparel" ? 1 : 10}" data-qty aria-label="Quantity" />
+              <button type="button" data-inc aria-label="Increase quantity">+</button>
+            </div>
+            <button class="link-danger" type="button" data-remove>Remove</button>
+          </div>
+        </div>
+        <div class="cl-price">${money(i.line)}</div>
+      </div>`
+      )
+      .join("");
+
+    $$("[data-sum-subtotal]").forEach((e) => (e.textContent = data.formatted.subtotal));
+    $$("[data-sum-total]").forEach((e) => (e.textContent = data.formatted.total));
+    const dRow = $("[data-sum-discount-row]");
+    if (data.discount > 0) {
+      dRow?.removeAttribute("hidden");
+      $("[data-sum-discount]").textContent = `−${data.formatted.discount}`;
+    } else dRow?.setAttribute("hidden", "");
+    if (promoNote) {
+      promoNote.textContent = data.promo ? `${data.promo.code} — ${data.promo.label}` : data.promoError || "";
+      promoNote.className = `promo-note ${data.promo ? "ok" : data.promoError ? "err" : ""}`;
+    }
+
+    linesEl.querySelectorAll(".cart-line").forEach((row) => {
+      const key = row.getAttribute("data-line");
+      const [slug, size, finish] = key.split("|").map(decodeURIComponent);
+      const input = row.querySelector("[data-qty]");
+      const update = (qty) => {
+        const cart = getCart();
+        const line = cart.find((l) => l.slug === slug && l.size === size && l.finish === finish);
+        if (!line) return;
+        line.qty = Math.max(1, qty);
+        setCart(cart);
+        render();
+      };
+      row.querySelector("[data-inc]")?.addEventListener("click", () => update(Number(input.value) + Number(input.step || 10)));
+      row.querySelector("[data-dec]")?.addEventListener("click", () => update(Number(input.value) - Number(input.step || 10)));
+      input?.addEventListener("change", () => update(Number(input.value)));
+      row.querySelector("[data-remove]")?.addEventListener("click", () => {
+        setCart(getCart().filter((l) => !(l.slug === slug && l.size === size && l.finish === finish)));
+        render();
+      });
+    });
+  }
+
+  promoForm?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const code = promoForm.querySelector("input").value.trim().toUpperCase();
+    const res = await fetch("/api/cart", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ items: getCart(), promo: code }),
+    });
+    const data = await res.json();
+    if (data.promo) {
+      setPromo(code);
+      toast(`${code} applied`);
+    } else {
+      setPromo("");
+      if (promoNote) {
+        promoNote.textContent = data.promoError || "That code didn’t land.";
+        promoNote.className = "promo-note err";
+      }
+    }
+    render();
+  });
+
+  render();
+}
+
+// ------------------------------------------------------------------ checkout page
+function initCheckoutPage() {
+  const form = $("[data-checkout-form]");
+  if (!form) return;
+  const placeBtn = $("[data-place-order]");
+  const errorEl = $("[data-checkout-error]");
+
+  $$(".pay-method").forEach((label) => {
+    const radio = label.querySelector("input");
+    const sync = () => $$(".pay-method").forEach((l) => l.setAttribute("data-active", String(l.querySelector("input").checked)));
+    radio?.addEventListener("change", sync);
+    sync();
+  });
+
+  async function priceCart() {
+    const res = await fetch("/api/cart", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ items: getCart(), promo: getPromo() }),
+    });
+    return res.json();
+  }
+
+  (async () => {
+    const items = getCart();
+    if (!items.length) {
+      location.href = "/cart";
+      return;
+    }
+    const data = await priceCart();
+    $("[data-mini-lines]").innerHTML = (data.items || [])
+      .map(
+        (i) => `<div class="summary-row" style="font-size:.78rem"><span>${i.name} · ${i.sizeLabel} × ${i.qty}</span><span>${money(i.line)}</span></div>`
+      )
+      .join("");
+    $$("[data-sum-subtotal]").forEach((e) => (e.textContent = data.formatted.subtotal));
+    $$("[data-sum-total]").forEach((e) => (e.textContent = data.formatted.total));
+    const dRow = $("[data-sum-discount-row]");
+    if (data.discount > 0) {
+      dRow?.removeAttribute("hidden");
+      $("[data-sum-discount]").textContent = `−${data.formatted.discount}`;
+    } else dRow?.setAttribute("hidden", "");
+  })();
+
+  const artInput = $("[data-art-input]");
+  const artStatus = $("[data-art-status]");
+  artInput?.addEventListener("change", () => {
+    const f = artInput.files?.[0];
+    if (!artStatus) return;
+    artStatus.textContent = f ? `${f.name} · ${(f.size / 1024 / 1024).toFixed(1)} MB attached` : "";
+  });
+
+  function readArt(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
+      reader.onerror = () => reject(new Error("Could not read that file."));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function place() {
+    if (errorEl) errorEl.textContent = "";
+    const fd = Object.fromEntries(new FormData(form));
+    const required = ["email", "firstName", "lastName", "address1", "city", "state", "zip", "country"];
+    const missing = required.filter((k) => !String(fd[k] || "").trim());
+    if (missing.length) {
+      if (errorEl) errorEl.textContent = "Fill in the highlighted fields before you place the order.";
+      form.querySelector(`[name="${missing[0]}"]`)?.focus();
+      return;
+    }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(fd.email)) {
+      if (errorEl) errorEl.textContent = "Enter a valid email — the proof goes there.";
+      form.querySelector('[name="email"]')?.focus();
+      return;
+    }
+
+    const file = artInput?.files?.[0];
+    if (file && file.size > 8 * 1024 * 1024) {
+      if (errorEl) errorEl.textContent = "That artwork is over 8 MB. Email it to art@stickerz.com after you order.";
+      return;
+    }
+
+    placeBtn.disabled = true;
+    placeBtn.textContent = file ? "Uploading art…" : "Working…";
+    try {
+      let artwork = null;
+      if (file) {
+        artwork = { name: file.name, type: file.type, data: await readArt(file) };
+        placeBtn.textContent = "Working…";
+      }
+      const res = await fetch("/api/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customer: fd,
+          method: fd.method,
+          promo: getPromo(),
+          notes: fd.notes,
+          artwork,
+          items: getCart(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Checkout failed.");
+      setCart([]);
+      setPromo("");
+      location.href = data.url;
+    } catch (err) {
+      if (errorEl) errorEl.textContent = err.message;
+      placeBtn.disabled = false;
+      placeBtn.textContent = "Place order";
+    }
+  }
+
+  placeBtn?.addEventListener("click", place);
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    place();
+  });
+}
+
+// ------------------------------------------------------------------ boot
+initChrome();
+initProductPage();
+initBuilder();
+initCartPage();
+initCheckoutPage();

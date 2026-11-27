@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400" role="img">
+    <g transform="rotate(-4 200 200)">
+      <path d="M92 250v-58c0-62 48-108 108-108s108 46 108 108v58" fill="none" stroke="#12100E" stroke-width="34"/>
+      <path d="M92 250v-58c0-62 48-108 108-108s108 46 108 108v58" fill="none" stroke="#FF4A17" stroke-width="12"/>
+      <rect x="52" y="216" width="72" height="116" rx="26" fill="#12100E"/>
+      <rect x="64" y="228" width="48" height="92" rx="18" fill="#FF4A17"/>
+      <rect x="276" y="216" width="72" height="116" rx="26" fill="#12100E"/>
+      <rect x="288" y="228" width="48" height="92" rx="18" fill="#FF4A17"/>
+      <path d="M200 84v-22" stroke="#12100E" stroke-width="8"/>
+      <g transform="translate(126 348)">
+        <rect width="148" height="30" rx="3" fill="#12100E"/>
+        <text x="74" y="21" font-size="16" fill="#F2E8D2" text-anchor="middle" letter-spacing="3" font-family="Arial Black, Arial, sans-serif" font-weight="900">NO SLEEP</text>
+      </g>
+    </g>
+  </svg>
