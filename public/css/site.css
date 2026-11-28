@@ -1400,8 +1400,8 @@ table.matrix { width: 100%; border-collapse: collapse; min-width: 430px; }
 .design-preview { display: grid; justify-items: center; padding: 0.5rem 0 0.2rem; }
 .design-circle {
   --design-ink: #12100e;
-  width: 168px;
-  height: 168px;
+  width: 336px;
+  height: 336px;
   border-radius: 50%;
   border: 3px solid var(--ink);
   background: var(--acid);
@@ -1415,9 +1415,9 @@ table.matrix { width: 100%; border-collapse: collapse; min-width: 430px; }
 .design-text {
   font-family: "Archivo", sans-serif;
   font-weight: 800;
-  font-size: 1.25rem;
+  font-size: 2.5rem;
   line-height: 1.05;
-  max-width: 12em;
+  max-width: 7em;
   word-break: break-word;
   padding: 0 0.5rem;
   color: var(--design-ink);
@@ -1489,7 +1489,7 @@ table.matrix { width: 100%; border-collapse: collapse; min-width: 430px; }
 .design-chip img { width: 26px; height: 26px; object-fit: contain; background: #fff; border: 1px solid var(--ink); }
 @media (max-width: 640px) {
   .design-row { grid-template-columns: 1fr; }
-  .design-circle { width: 140px; height: 140px; }
+  .design-circle { width: 280px; height: 280px; }
 }
 
 /* graffiti fonts from graffitifonts.com */
@@ -1642,7 +1642,7 @@ table.matrix { width: 100%; border-collapse: collapse; min-width: 430px; }
 .design-home { max-width: 640px; margin: 0 auto; }
 .design-home .opt-group { border-top: 0; padding-top: 0; margin-top: 0; }
 .design-home .design-panel { background: var(--paper); border: 3px solid var(--paper); border-radius: 14px; padding: 1.2rem 1.2rem 1.4rem; box-shadow: 8px 8px 0 var(--acid); }
-.design-home .design-circle { width: 150px; height: 150px; }
+.design-home .design-circle { width: 300px; height: 300px; }
 .design-home .opt-label h3 { color: var(--paper); }
 .design-home .opt-help { color: var(--paper-2); }
 .design-home-note { text-align: center; margin-top: 1.4rem; }
