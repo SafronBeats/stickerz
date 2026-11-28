@@ -404,7 +404,87 @@ const designs = {
       ${text(200, 288, 11, C.paper, `text-anchor="middle" letter-spacing="3" ${MONO}`, "YOUR NAME · YOUR SET · YOUR CITY")}
     </g>
   `),
+
+  "vinyl-record": () => wrap(`
+    <g transform="rotate(-4 200 200)">
+      <circle cx="200" cy="196" r="172" fill="${C.ink}"/>
+      <g fill="none" stroke="#2E2A26" stroke-width="2.5">
+        ${[156, 146, 136, 126, 116, 106].map((r) => `<circle cx="200" cy="196" r="${r}"/>`).join("")}
+      </g>
+      <circle cx="200" cy="196" r="84" fill="${C.paper}" stroke="${C.ink}" stroke-width="6"/>
+      <circle cx="200" cy="196" r="70" fill="${C.yellow}" stroke="none"/>
+      <circle cx="200" cy="196" r="70" fill="none" stroke="${C.ink}" stroke-width="4"/>
+      <circle cx="200" cy="196" r="10" fill="${C.ink}"/>
+      ${text(200, 178, 11, C.ink, `text-anchor="middle" letter-spacing="3" ${MONO}`, "STICKERZ")}
+      ${text(200, 200, 20, C.ink, `text-anchor="middle" ${BLACK}`, "YOUR DESIGN")}
+      <text x="200" y="346" font-size="11" fill="${C.ink}" text-anchor="middle" letter-spacing="5" ${MONO}>S/N 0330 · HOT VINYL</text>
+    </g>
+  `),
+
+  "spray-can": () => wrap(`
+    <g transform="rotate(3 200 200)">
+      <ellipse cx="200" cy="356" rx="130" ry="18" fill="${C.ink}" opacity="0.18"/>
+      <path d="M156 74h88l-8 14h-72z" fill="${C.ink}"/>
+      <rect x="150" y="88" width="100" height="26" rx="5" fill="${C.gold}" stroke="${C.ink}" stroke-width="4"/>
+      <path d="M132 114h136l-6 200a14 14 0 0 1 -14 13h-96a14 14 0 0 1 -14 -13z" fill="${C.ink}"/>
+      <rect x="140" y="128" width="120" height="170" rx="10" fill="${C.paper}" stroke="${C.ink}" stroke-width="5"/>
+      <rect x="140" y="128" width="120" height="34" rx="10" fill="${C.orange}"/>
+      <rect x="140" y="128" width="120" height="14" fill="${C.orange}"/>
+      ${text(200, 152, 10, C.ink, `text-anchor="middle" letter-spacing="5" ${MONO}`, "STICKERZ")}
+      ${text(200, 210, 26, C.ink, `text-anchor="middle" letter-spacing="1" ${BLACK}`, "YOUR")}
+      ${text(200, 244, 26, C.orange, `text-anchor="middle" letter-spacing="1" ${BLACK}`, "DESIGN")}
+      <g fill="${C.cyan}"><circle cx="74" cy="260" r="5" opacity="0.8"/><circle cx="322" cy="230" r="4" opacity="0.8"/><circle cx="102" cy="190" r="3" opacity="0.8"/><circle cx="300" cy="300" r="5" opacity="0.8"/></g>
+      <circle cx="82" cy="168" r="6" fill="${C.pink}" opacity="0.9"/>
+      <g stroke="${C.ink}" stroke-width="4"><path d="M164 322v14M236 322v14"/></g>
+    </g>
+  `),
+
+  "boom-box": () => wrap(`
+    <g transform="rotate(-2 200 200)">
+      <rect x="34" y="122" width="332" height="184" rx="22" fill="${C.ink}"/>
+      <rect x="34" y="122" width="332" height="184" rx="22" fill="none" stroke="${C.orange}" stroke-width="4"/>
+      <path d="M82 96V122M318 96V122" stroke="${C.ink}" stroke-width="10" stroke-linecap="round"/>
+      <path d="M322 70l-30 26" stroke="${C.ink}" stroke-width="7" stroke-linecap="round"/>
+      <circle cx="96" cy="190" r="42" fill="${C.ink}" stroke="${C.yellow}" stroke-width="6"/>
+      <circle cx="96" cy="190" r="24" fill="none" stroke="#4A443C" stroke-width="3"/>
+      <circle cx="96" cy="190" r="12" fill="${C.paper}"/>
+      <circle cx="304" cy="190" r="42" fill="${C.ink}" stroke="${C.yellow}" stroke-width="6"/>
+      <circle cx="304" cy="190" r="24" fill="none" stroke="#4A443C" stroke-width="3"/>
+      <circle cx="304" cy="190" r="12" fill="${C.paper}"/>
+      <rect x="150" y="150" width="100" height="72" rx="6" fill="${C.paper}" stroke="${C.ink}" stroke-width="4"/>
+      ${text(200, 180, 13, C.ink, `text-anchor="middle" ${MONO}`, "YOUR")}
+      ${text(200, 205, 13, C.orange, `text-anchor="middle" ${MONO}`, "DESIGN")}
+      <path d="M150 238h100" stroke="${C.ink}" stroke-width="4"/>
+      <g fill="${C.yellow}">
+        <rect x="160" y="248" width="8" height="18" rx="2"/><rect x="176" y="254" width="8" height="12" rx="2"/>
+        <rect x="192" y="244" width="8" height="24" rx="2"/><rect x="208" y="250" width="8" height="16" rx="2"/>
+        <rect x="224" y="256" width="8" height="10" rx="2"/>
+      </g>
+      <path d="M132 284h132" stroke="${C.ink}" stroke-width="4" stroke-linecap="round"/>
+      <g stroke="${C.paper}" stroke-width="5" fill="${C.ink}"><circle cx="160" cy="284" r="10" stroke="${C.paper}"/><circle cx="240" cy="284" r="10" stroke="${C.paper}"/></g>
+    </g>
+  `),
+
+  "drum-machine": () => wrap(`
+    <g transform="rotate(2 200 200)">
+      <rect x="58" y="118" width="284" height="168" rx="20" fill="${C.ink}"/>
+      <rect x="58" y="118" width="284" height="168" rx="20" fill="none" stroke="${C.orange}" stroke-width="4"/>
+      <rect x="84" y="136" width="232" height="56" rx="6" fill="#1E1B17" stroke="${C.ink}" stroke-width="4"/>
+      ${text(200, 158, 8, C.cyan, `text-anchor="middle" letter-spacing="5" ${MONO}`, "STICKERZ RHYTHM")}
+      ${text(200, 178, 12, C.cyan, `text-anchor="middle" ${MONO}`, "YOUR")}
+      ${text(200, 194, 9, C.orange, `text-anchor="middle" ${MONO}`, "DESIGN")}
+      <g fill="${C.paper}" stroke="${C.ink}" stroke-width="4">
+        <circle cx="112" cy="230" r="16"/><circle cx="178" cy="230" r="16"/><circle cx="244" cy="230" r="16"/><circle cx="310" cy="230" r="16"/>
+      </g>
+      <g fill="${C.yellow}">
+        <rect x="96" y="262" width="36" height="8" rx="3"/><rect x="162" y="262" width="36" height="8" rx="3"/>
+        <rect x="228" y="262" width="36" height="8" rx="3"/><rect x="294" y="262" width="28" height="8" rx="3"/>
+      </g>
+      <path d="M102 284h196" stroke="${C.ink}" stroke-width="4" stroke-linecap="round"/>
+    </g>
+  `),
 };
+
 
 const names = Object.keys(designs);
 for (const name of names) {
