@@ -3,7 +3,7 @@
 Custom sticker storefront for hip hop artists, labels, DJs and crews — a
 StickerMule-style print shop rebuilt with a gold-era visual identity.
 
-Zero dependencies. Node 20+, no build step. Stripe and PayPal run over their
+Zero dependencies. Node 20+, no build step. Square and PayPal run over their
 plain REST APIs.
 
 ```
@@ -20,7 +20,7 @@ npm run dev      # watch mode
 | `lib/pricing.js` | Server-authoritative pricing: tier interpolation, size/finish math, cart, promos |
 | `lib/pages.js` | Every page body (home, shop, product, cart, checkout, order, artists, proofs, help, samples, crew pass, contact, track, 404) |
 | `lib/ui.js` | Layout, nav, footer, product cards, reviews, FAQ |
-| `lib/stripe.js` | Stripe Checkout sessions + webhook signature verification |
+| `lib/square.js` | Square Checkout Links + USD→CAD conversion + webhook signature verification |
 | `lib/paypal.js` | PayPal Orders v2 create + capture |
 | `lib/store.js` | Atomic JSON storage for orders, signups, messages |
 | `public/css/site.css` | The whole design system |
@@ -50,16 +50,18 @@ $150), `PRO20` (Crew Pass).
 Copy `.env.example` to `.env` and fill in what you have.
 
 ```
-STRIPE_SECRET_KEY=sk_live_...
-STRIPE_WEBHOOK_SECRET=whsec_...
+SQUARE_ACCESS_TOKEN=EAAA...
+SQUARE_WEBHOOK_SECRET=the-signature-key-from-your-webhook-subscription
 PAYPAL_CLIENT_ID=...
 PAYPAL_SECRET=...
 PAYPAL_ENV=live
 BASE_URL=https://stickerz.com
 ```
 
-- **Stripe**: `/api/checkout` creates a Checkout Session and redirects. The
-  webhook at `/webhooks/stripe` verifies the signature and marks the order paid.
+- **Square**: `/api/checkout` creates a Checkout Link and redirects. The
+  webhook at `/webhooks/square` verifies the signature and marks the order paid.
+  Prices display in USD; the Square location only charges CAD, so amounts are
+  converted at checkout (live rate, cached 1 hour, 1.42 fallback).
   Discounts create a one-off coupon so the customer is charged the discounted
   total.
 - **PayPal**: creates an Orders v2 order, redirects to the approve link, and
@@ -90,5 +92,5 @@ npm install --omit=dev   # no deps, still fine
 node server.js
 ```
 
-Set `BASE_URL` to the public origin so Stripe/PayPal return URLs resolve, and
-point the Stripe webhook at `https://your-domain/webhooks/stripe`.
+Set `BASE_URL` to the public origin so Square/PayPal return URLs resolve, and
+point the Square webhook at `https://your-domain/webhooks/square`.

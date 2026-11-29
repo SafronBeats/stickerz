@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { getProduct, PRODUCTS, CATEGORIES } from "./lib/catalog.js";
 import { quote, priceCart, money, newOrderId, applyPromo, publicProduct } from "./lib/pricing.js";
 import { saveOrder, getOrder, addSubscriber, saveMessage } from "./lib/store.js";
-import { stripeEnabled, createCheckoutSession, createCoupon, verifyWebhook } from "./lib/stripe.js";
+import { squareEnabled, createCheckoutSession, createCoupon, verifyWebhook } from "./lib/square.js";
 import { paypalEnabled, createOrder as createPaypalOrder, captureOrder } from "./lib/paypal.js";
 import * as views from "./lib/views.js";
 
@@ -118,7 +118,7 @@ async function handleApiCheckout(req, res) {
   if (priced.errors.length) return json(res, 400, { error: priced.errors[0], errors: priced.errors });
   if (!priced.items.length) return json(res, 400, { error: "Your cart is empty." });
 
-  const method = payload.method === "paypal" ? "paypal" : "stripe";
+  const method = payload.method === "paypal" ? "paypal" : "square";
   const order = {
     id: newOrderId(),
     createdAt: new Date().toISOString(),
@@ -166,7 +166,7 @@ async function handleApiCheckout(req, res) {
   }
 
   // Demo mode: no provider configured. Record the order and move on.
-  if (method === "stripe" && !stripeEnabled()) {
+  if (method === "square" && !squareEnabled()) {
     await saveOrder({ ...order, status: "demo" });
     return json(res, 200, { url: `/order/${order.id}?demo=1`, mode: "demo" });
   }
@@ -186,8 +186,8 @@ async function handleApiCheckout(req, res) {
       await saveOrder(order);
     }
     const session = await createCheckoutSession({ order, items: priced.items, baseUrl: BASE_URL });
-    await saveOrder({ ...order, stripeSessionId: session.id });
-    return json(res, 200, { url: session.url, mode: "stripe" });
+    await saveOrder({ ...order, squareLinkId: session.id });
+    return json(res, 200, { url: session.url, mode: "square" });
   } catch (err) {
     console.error("[checkout]", err.message);
     await saveOrder({ ...order, status: "pending", error: err.message });
@@ -263,15 +263,19 @@ const server = createServer(async (req, res) => {
       return json(res, 200, { ok: true });
     }
 
-    if (path === "/webhooks/stripe" && method === "POST") {
+    if (path === "/webhooks/square" && method === "POST") {
       const raw = await readBody(req);
-      const event = verifyWebhook(raw, req.headers["stripe-signature"], process.env.STRIPE_WEBHOOK_SECRET);
+      const event = verifyWebhook(raw, req.headers["x-square-hmacsha256-signature"], process.env.SQUARE_WEBHOOK_SECRET, `${BASE_URL}${path}`);
       if (!event) return json(res, 400, { error: "Bad signature." });
-      if (event.type === "checkout.session.completed") {
-        const id = event.data?.object?.metadata?.order_id || event.data?.object?.client_reference_id;
-        const order = id ? await getOrder(id) : null;
+
+      // The payment link's name carries the order id (see createCheckoutSession).
+      const obj = event?.data?.object ?? {};
+      const name = obj.name || obj.payment?.name || "";
+      const id = (typeof name === "string" && name.match(/order (SZ-[0-9]{8}-[A-Z0-9]{4})/))?.[1] || obj.metadata?.order_id || null;
+      if (id && (event.event_type === "payment.completed" || event.event_type === "payment.updated")) {
+        const order = await getOrder(id);
         if (order && order.status !== "paid") {
-          await saveOrder({ ...order, status: "paid", paidAt: new Date().toISOString(), stripeSessionId: event.data.object.id });
+          await saveOrder({ ...order, status: "paid", paidAt: new Date().toISOString(), squareLinkId: obj.id || obj.payment?.id || null });
         }
       }
       return json(res, 200, { received: true });
@@ -299,7 +303,7 @@ const server = createServer(async (req, res) => {
     }
 
     if (path === "/cart") return page(res, views.cart());
-    if (path === "/checkout") return page(res, views.checkout({ stripeOn: stripeEnabled(), paypalOn: paypalEnabled() }));
+    if (path === "/checkout") return page(res, views.checkout({ squareOn: squareEnabled(), paypalOn: paypalEnabled() }));
     if (path === "/artists") return page(res, views.artists());
     if (path === "/proofs") return page(res, views.proofs());
     if (path === "/help") return page(res, views.help());
@@ -339,5 +343,5 @@ const server = createServer(async (req, res) => {
 
 server.listen(PORT, () => {
   console.log(`\n  STICKERZ — http://localhost:${PORT}`);
-  console.log(`  products: ${PRODUCTS.filter((p) => !p.hidden).length}  ·  stripe: ${stripeEnabled() ? "live" : "demo"}  ·  paypal: ${paypalEnabled() ? "live" : "demo"}\n`);
+  console.log(`  products: ${PRODUCTS.filter((p) => !p.hidden).length}  ·  square: ${squareEnabled() ? "live" : "demo"}  ·  paypal: ${paypalEnabled() ? "live" : "demo"}\n`);
 });
