@@ -1,4 +1,4 @@
-// STICKERZ storefront — zero-dependency Node server.
+// MAKEMERCH storefront — zero-dependency Node server.
 // Run: npm start   →   http://localhost:4330
 import { createServer } from "node:http";
 import { readFile, stat, writeFile, mkdir } from "node:fs/promises";
@@ -151,7 +151,7 @@ async function handleApiCheckout(req, res) {
   if (payload.artwork?.data) {
     const buf = Buffer.from(String(payload.artwork.data), "base64");
     if (buf.length > 8 * 1024 * 1024) {
-      return json(res, 400, { error: "Artwork must be under 8 MB. Email it to art@stickerz.com." });
+      return json(res, 400, { error: "Artwork must be under 8 MB. Email it to art@makemerch.ca." });
     }
     const safe = String(payload.artwork.name || "artwork").replace(/[^\w.\-]+/g, "-").slice(-80) || "artwork";
     const rel = `uploads/${order.id}-${safe}`;
@@ -342,6 +342,6 @@ const server = createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`\n  STICKERZ — http://localhost:${PORT}`);
+  console.log(`\n  MAKEMERCH — http://localhost:${PORT}`);
   console.log(`  products: ${PRODUCTS.filter((p) => !p.hidden).length}  ·  square: ${squareEnabled() ? "live" : "demo"}  ·  paypal: ${paypalEnabled() ? "live" : "demo"}\n`);
 });

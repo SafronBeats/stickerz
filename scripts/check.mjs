@@ -1,4 +1,4 @@
-// STICKERZ smoke test — boots the server on a test port and checks the pages,
+// MAKEMERCH smoke test — boots the server on a test port and checks the pages,
 // APIs and pricing math. Run: npm run check
 import { spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
@@ -58,9 +58,9 @@ try {
   ok("api/price returns money", price.status === 200 && priceBody.money === "$95.00", price.text.slice(0, 200));
 
   // api/cart with promo
-  const cart = await post("/api/cart", { items: [{ slug: "circle-stickers", size: "4r", finish: "gloss", qty: 100 }], promo: "STICKERZ10" });
+  const cart = await post("/api/cart", { items: [{ slug: "circle-stickers", size: "4r", finish: "gloss", qty: 100 }], promo: "MAKEMERCH10" });
   const cartBody = JSON.parse(cart.text);
-  ok("api/cart applies STICKERZ10", cart.status === 200 && cartBody.formatted.total === "$85.50", cart.text.slice(0, 200));
+  ok("api/cart applies MAKEMERCH10", cart.status === 200 && cartBody.formatted.total === "$85.50", cart.text.slice(0, 200));
 
   // cart 400 for unknown product
   const bad = await post("/api/price", { slug: "nope", qty: 1 });

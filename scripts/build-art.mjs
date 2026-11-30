@@ -53,7 +53,7 @@ const designs = {
       <rect x="34" y="106" width="332" height="204" rx="16" fill="url(#ht1)"/>
       <rect x="52" y="124" width="296" height="118" rx="4" fill="${C.paper}" stroke="${C.ink}" stroke-width="3"/>
       <rect x="52" y="124" width="296" height="27" fill="${C.orange}"/>
-      ${text(200, 144, 15, C.ink, `text-anchor="middle" letter-spacing="4" ${MONO}`, "STICKERZ TAPES")}
+      ${text(200, 144, 15, C.ink, `text-anchor="middle" letter-spacing="4" ${MONO}`, "MAKEMERCH TAPES")}
       ${text(200, 190, 46, C.ink, `text-anchor="middle" letter-spacing="-1" ${BLACK}`, "BOOM BAP")}
       ${text(200, 214, 14, C.ink, `text-anchor="middle" letter-spacing="3" ${MONO}`, "DEMO · SIDE A · 1994")}
       <g>
@@ -121,7 +121,7 @@ const designs = {
       </g>
       <path d="M304 140 336 74" stroke="${C.ink}" stroke-width="6" stroke-linecap="round"/>
       <circle cx="337" cy="70" r="7" fill="${C.yellow}"/>
-      ${text(200, 312, 11, C.paper, `text-anchor="middle" letter-spacing="5" ${MONO}`, "STICKERZ SOUND SYSTEM")}
+      ${text(200, 312, 11, C.paper, `text-anchor="middle" letter-spacing="5" ${MONO}`, "MAKEMERCH SOUND SYSTEM")}
       <g transform="translate(46,296)"><rect width="46" height="16" rx="3" fill="${C.orange}"/>
       ${text(23, 12, 10, C.ink, `text-anchor="middle" letter-spacing="1" ${MONO}`, "BASS")}</g>
     </g>
@@ -207,7 +207,7 @@ const designs = {
       <rect x="40" y="128" width="320" height="144" rx="8" fill="${C.paper}" stroke="${C.ink}" stroke-width="9"/>
       <rect x="52" y="140" width="296" height="120" rx="4" fill="none" stroke="${C.ink}" stroke-width="2" stroke-dasharray="4 5"/>
       <rect x="40" y="128" width="224" height="144" rx="8" fill="${C.yellow}" stroke="${C.ink}" stroke-width="9"/>
-      ${text(152, 178, 15, C.ink, `text-anchor="middle" letter-spacing="4" ${MONO}`, "STICKERZ PRESENTS")}
+      ${text(152, 178, 15, C.ink, `text-anchor="middle" letter-spacing="4" ${MONO}`, "MAKEMERCH PRESENTS")}
       ${text(152, 224, 40, C.ink, `text-anchor="middle" ${BLACK}`, "ADMIT ONE")}
       ${text(152, 252, 14, C.ink, `text-anchor="middle" letter-spacing="2" ${MONO}`, "TOUR · 1994 · ALL AGES")}
       <path d="M264 140v120" stroke="${C.ink}" stroke-width="4" stroke-dasharray="7 7"/>
@@ -236,7 +236,7 @@ const designs = {
       ${text(334, 190, 34, C.ink, `text-anchor="middle" ${BLACK}`, "1")}
       ${text(66, 268, 30, C.ink, `text-anchor="middle" ${BLACK}`, "1")}
       ${text(334, 268, 30, C.ink, `text-anchor="middle" ${BLACK}`, "1")}
-      <text x="200" y="164" text-anchor="middle" font-size="11" letter-spacing="5" fill="${C.ink}" ${MONO}>STICKERZ RESERVE NOTE</text>
+      <text x="200" y="164" text-anchor="middle" font-size="11" letter-spacing="5" fill="${C.ink}" ${MONO}>MAKEMERCH RESERVE NOTE</text>
       <text x="200" y="296" text-anchor="middle" font-size="16" letter-spacing="8" fill="${C.ink}" ${BLACK}>ONE</text>
     </g>
     <defs>${halftone("dots", C.ink, 8, 0.25)}</defs>
@@ -380,7 +380,7 @@ const designs = {
     <g transform="rotate(-7 200 200)">
       <circle cx="200" cy="200" r="166" fill="${C.paper}" stroke="${C.ink}" stroke-width="10"/>
       <circle cx="200" cy="200" r="152" fill="none" stroke="${C.ink}" stroke-width="2"/>
-      <text font-size="23" fill="${C.ink}" letter-spacing="7" ${BLACK}><textPath href="#ring" startOffset="0%">STICKERZ · CUSTOM STICKERS · MADE IN NYC ·</textPath></text>
+      <text font-size="23" fill="${C.ink}" letter-spacing="7" ${BLACK}><textPath href="#ring" startOffset="0%">MAKEMERCH · CUSTOM STICKERS · MADE IN CALGARY ·</textPath></text>
       <text font-size="15" fill="${C.orange}" letter-spacing="5" ${MONO}><textPath href="#ringb" startOffset="0%">PEEL · PLACE · REPEAT · PEEL · PLACE · REPEAT ·</textPath></text>
       <g>
         <path d="M200 96l26 64 68 4-52 44 18 66-60-38-60 38 18-66-52-44 68-4z" fill="${C.orange}" stroke="${C.ink}" stroke-width="8" stroke-linejoin="round"/>
@@ -415,7 +415,7 @@ const designs = {
       <circle cx="200" cy="196" r="70" fill="${C.yellow}" stroke="none"/>
       <circle cx="200" cy="196" r="70" fill="none" stroke="${C.ink}" stroke-width="4"/>
       <circle cx="200" cy="196" r="10" fill="${C.ink}"/>
-      ${text(200, 178, 11, C.ink, `text-anchor="middle" letter-spacing="3" ${MONO}`, "STICKERZ")}
+      ${text(200, 178, 11, C.ink, `text-anchor="middle" letter-spacing="3" ${MONO}`, "MAKEMERCH")}
       ${text(200, 200, 20, C.ink, `text-anchor="middle" ${BLACK}`, "YOUR DESIGN")}
       <text x="200" y="346" font-size="11" fill="${C.ink}" text-anchor="middle" letter-spacing="5" ${MONO}>S/N 0330 · HOT VINYL</text>
     </g>
@@ -430,7 +430,7 @@ const designs = {
       <rect x="140" y="128" width="120" height="170" rx="10" fill="${C.paper}" stroke="${C.ink}" stroke-width="5"/>
       <rect x="140" y="128" width="120" height="34" rx="10" fill="${C.orange}"/>
       <rect x="140" y="128" width="120" height="14" fill="${C.orange}"/>
-      ${text(200, 152, 10, C.ink, `text-anchor="middle" letter-spacing="5" ${MONO}`, "STICKERZ")}
+      ${text(200, 152, 10, C.ink, `text-anchor="middle" letter-spacing="5" ${MONO}`, "MAKEMERCH")}
       ${text(200, 210, 26, C.ink, `text-anchor="middle" letter-spacing="1" ${BLACK}`, "YOUR")}
       ${text(200, 244, 26, C.orange, `text-anchor="middle" letter-spacing="1" ${BLACK}`, "DESIGN")}
       <g fill="${C.cyan}"><circle cx="74" cy="260" r="5" opacity="0.8"/><circle cx="322" cy="230" r="4" opacity="0.8"/><circle cx="102" cy="190" r="3" opacity="0.8"/><circle cx="300" cy="300" r="5" opacity="0.8"/></g>
@@ -470,7 +470,7 @@ const designs = {
       <rect x="58" y="118" width="284" height="168" rx="20" fill="${C.ink}"/>
       <rect x="58" y="118" width="284" height="168" rx="20" fill="none" stroke="${C.orange}" stroke-width="4"/>
       <rect x="84" y="136" width="232" height="56" rx="6" fill="#1E1B17" stroke="${C.ink}" stroke-width="4"/>
-      ${text(200, 158, 8, C.cyan, `text-anchor="middle" letter-spacing="5" ${MONO}`, "STICKERZ RHYTHM")}
+      ${text(200, 158, 8, C.cyan, `text-anchor="middle" letter-spacing="5" ${MONO}`, "MAKEMERCH RHYTHM")}
       ${text(200, 178, 12, C.cyan, `text-anchor="middle" ${MONO}`, "YOUR")}
       ${text(200, 194, 9, C.orange, `text-anchor="middle" ${MONO}`, "DESIGN")}
       <g fill="${C.paper}" stroke="${C.ink}" stroke-width="4">

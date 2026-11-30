@@ -6,7 +6,7 @@
     <g transform="rotate(-7 200 200)">
       <circle cx="200" cy="200" r="166" fill="#F2E8D2" stroke="#12100E" stroke-width="10"/>
       <circle cx="200" cy="200" r="152" fill="none" stroke="#12100E" stroke-width="2"/>
-      <text font-size="23" fill="#12100E" letter-spacing="7" font-family="Arial Black, Arial, sans-serif" font-weight="900"><textPath href="#ring" startOffset="0%">STICKERZ · CUSTOM STICKERS · MADE IN NYC ·</textPath></text>
+      <text font-size="23" fill="#12100E" letter-spacing="7" font-family="Arial Black, Arial, sans-serif" font-weight="900"><textPath href="#ring" startOffset="0%">MAKEMERCH · CUSTOM STICKERS · MADE IN CALGARY ·</textPath></text>
       <text font-size="15" fill="#FF4A17" letter-spacing="5" font-family="Courier New, monospace" font-weight="700"><textPath href="#ringb" startOffset="0%">PEEL · PLACE · REPEAT · PEEL · PLACE · REPEAT ·</textPath></text>
       <g>
         <path d="M200 96l26 64 68 4-52 44 18 66-60-38-60 38 18-66-52-44 68-4z" fill="#FF4A17" stroke="#12100E" stroke-width="8" stroke-linejoin="round"/>

@@ -1,4 +1,4 @@
-// STICKERZ client. Cart lives in localStorage; every price is re-quoted by the
+// MAKEMERCH client. Cart lives in localStorage; every price is re-quoted by the
 // server before it is shown in the cart or charged at checkout.
 
 const CART_KEY = "sz_cart_v1";
@@ -272,7 +272,7 @@ function initChrome() {
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "Try again.");
-        if (note) note.textContent = data.already ? "You're already on the list." : "You're in. Code STICKERZ10 is yours.";
+        if (note) note.textContent = data.already ? "You're already on the list." : "You're in. Code MAKEMERCH10 is yours.";
         input.value = "";
       } catch (err) {
         if (note) note.textContent = err.message;
@@ -687,7 +687,7 @@ function initCheckoutPage() {
 
     const file = artInput?.files?.[0];
     if (file && file.size > 8 * 1024 * 1024) {
-      if (errorEl) errorEl.textContent = "That artwork is over 8 MB. Email it to art@stickerz.com after you order.";
+      if (errorEl) errorEl.textContent = "That artwork is over 8 MB. Email it to art@makemerch.ca after you order.";
       return;
     }
 
