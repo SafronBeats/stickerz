@@ -307,6 +307,7 @@ const server = createServer(async (req, res) => {
     if (path === "/artists") return page(res, views.artists());
     if (path === "/proofs") return page(res, views.proofs());
     if (path === "/help") return page(res, views.help());
+    if (path === "/design") return page(res, views.design());
     if (path === "/samples") return page(res, views.samples());
     if (path === "/crew-pass") return page(res, views.crewPass());
     if (path === "/contact") return page(res, views.contact());
