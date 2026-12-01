@@ -550,7 +550,7 @@ input, select, textarea { font: inherit; color: inherit; }
   filter: drop-shadow(0 12px 14px rgba(18, 16, 14, 0.28));
   transition: transform 0.25s ease;
 }
-.stk img { width: 100%; height: auto; }
+.stk img { width: 100%; height: auto; border-radius: 14px; border: 1px solid #eceae6; background: #f6f5f3; }
 .stk:hover { transform: rotate(0deg) scale(1.05) !important; z-index: 9; }
 .stk-1 { top: 6%; left: 2%; width: 46%; transform: rotate(-8deg); }
 .stk-2 { top: 2%; right: 0%; width: 38%; transform: rotate(7deg); }
