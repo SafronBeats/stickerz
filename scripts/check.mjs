@@ -36,7 +36,7 @@ try {
   await delay(800);
 
   // pages
-  for (const p of ["/", "/shop", "/cart", "/checkout", "/artists", "/proofs", "/help", "/samples", "/crew-pass", "/contact", "/track", "/shop/circle-stickers"]) {
+  for (const p of ["/", "/shop", "/cart", "/checkout", "/help", "/samples", "/crew-pass", "/contact", "/track", "/shop/circle-stickers"]) {
     const { status } = await get(p);
     ok(`GET ${p}`, status === 200, `status ${status}`);
   }

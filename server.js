@@ -292,11 +292,11 @@ const server = createServer(async (req, res) => {
 
     if (path === "/") return page(res, views.home());
 
-    if (path === "/shop") return page(res, views.shop(url.searchParams.get("c")));
+    if (path === "/shop") return page(res, await views.shop(url.searchParams.get("c")));
 
     if (path.startsWith("/shop/")) {
       const slug = decodeURIComponent(path.slice(6)).replace(/\/$/, "");
-      if (CATEGORIES.some((c) => c.key === slug)) return page(res, views.shop(slug));
+      if (CATEGORIES.some((c) => c.key === slug)) return page(res, await views.shop(slug));
       const view = views.productPage(slug);
       if (view) return page(res, view);
       return page(res, views.notFound(), 404);
@@ -304,8 +304,6 @@ const server = createServer(async (req, res) => {
 
     if (path === "/cart") return page(res, views.cart());
     if (path === "/checkout") return page(res, views.checkout({ squareOn: squareEnabled(), paypalOn: paypalEnabled() }));
-    if (path === "/artists") return page(res, views.artists());
-    if (path === "/proofs") return page(res, views.proofs());
     if (path === "/help") return page(res, views.help());
     if (path === "/design") return page(res, views.design());
     if (path === "/samples") return page(res, views.samples());

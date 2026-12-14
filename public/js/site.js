@@ -730,7 +730,33 @@ function initCheckoutPage() {
   });
 }
 
+// ------------------------------------------------------------------ steps (homepage journey)
+function initSteps() {
+  const root = $("[data-step-qtr]");
+  if (!root) return;
+  const chips = $$("[data-qtr-chips] .chip", root);
+  const ships = $$("[data-ship-options] .ship-opt", root);
+  const summary = $("[data-qtr-summary]", root);
+  const labels = { us: "US", intl: "International", rush: "Rush" };
+  const days = { us: "2–3 days after press", intl: "5–12 days", rush: "ask us — often possible for a fee" };
+  const currentQty = () => (chips.find((c) => c.getAttribute("aria-pressed") === "true") || { dataset: { qty: "10" } }).dataset.qty;
+  const currentShip = () => (ships.find((s) => s.getAttribute("aria-pressed") === "true") || { dataset: { ship: "us" } }).dataset.ship;
+  const render = () => {
+    const ship = currentShip();
+    summary.textContent = `${currentQty()} pieces · ${labels[ship]} (${days[ship]}) · free tracked shipping · 4-day production after proof`;
+  };
+  chips.forEach((c) => c.addEventListener("click", () => {
+    chips.forEach((x) => x.setAttribute("aria-pressed", x === c ? "true" : "false"));
+    render();
+  }));
+  ships.forEach((s) => s.addEventListener("click", () => {
+    ships.forEach((x) => x.setAttribute("aria-pressed", x === s ? "true" : "false"));
+    render();
+  }));
+}
+
 // ------------------------------------------------------------------ boot
+initSteps();
 initChrome();
 initDesignPanel();
 initProductPage();
