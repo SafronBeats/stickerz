@@ -313,7 +313,7 @@ const server = createServer(async (req, res) => {
     if (path.startsWith("/shop/")) {
       const slug = decodeURIComponent(path.slice(6)).replace(/\/$/, "");
       if (CATEGORIES.some((c) => c.key === slug)) return page(res, await views.shop(slug));
-      const view = views.productPage(slug);
+      const view = await views.productPage(slug);
       if (view) return page(res, view);
       return page(res, views.notFound(), 404);
     }

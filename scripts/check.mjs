@@ -86,6 +86,8 @@ try {
   const tees = (await get("/shop/tour-tees")).text;
   ok("tees stock colors", tees.includes('data-finish="black"') && tees.includes('data-finish="white"') && tees.includes('data-finish="navy"'));
   ok("tees spec colors row", tees.includes("Black, white or navy"));
+  ok("tees styles section", tees.includes("STYLES TO SEE") && (tees.match(/class="inv-card"/g) || []).length >= 8);
+  ok("hoodies styles section", hoodies.includes("STYLES TO SEE"));
 
   // 404 handling
   const { status: nf } = await get("/shop/does-not-exist");
