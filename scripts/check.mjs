@@ -63,6 +63,15 @@ try {
   const robots = await get("/robots.txt");
   ok("robots.txt", robots.status === 200 && robots.text.includes("Sitemap:"), `status ${robots.status}`);
 
+  // p1 quick wins
+  ok("home sample banner", home.text.includes('class="sample-banner"') && home.text.includes("/samples"));
+  ok("home named testimonials", home.text.includes("THE CREW SAID IT BEST") && home.text.includes("review-verified"));
+  ok("home newsletter CTA", home.text.includes("Claim my $10 off"));
+  const checkoutHtml = (await get("/checkout")).text;
+  ok("checkout card brands", checkoutHtml.includes('class="card-brands"') && checkoutHtml.includes("brand-visa"));
+  ok("checkout secure badge", checkoutHtml.includes('class="secure-note"') && checkoutHtml.includes("Secure checkout"));
+  ok("checkout has one h1", (checkoutHtml.match(/<h1[\s>]/g) || []).length === 1);
+
   // 404 handling
   const { status: nf } = await get("/shop/does-not-exist");
   ok("unknown product 404", nf === 404, `status ${nf}`);

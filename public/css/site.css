@@ -1673,3 +1673,30 @@ table.matrix { width: 100%; border-collapse: collapse; min-width: 430px; }
 .sticky-cta-main span { font-size: .71rem; font-weight: 600; opacity: .93; line-height: 1.25; }
 .sticky-cta-cart { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .15rem; border: 1.5px solid #e9e5f2; border-radius: 12px; padding: .4rem .7rem; text-decoration: none; color: var(--ink); font-weight: 800; font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; }
 .sticky-cta-count { display: inline-block; min-width: 1.35rem; padding: .12rem .4rem; background: var(--ink); color: #fff; border-radius: 999px; font-size: .74rem; text-align: center; letter-spacing: 0; text-transform: none; }
+
+/* ---------- sample-pack banner (homepage) ---------- */
+.sample-banner { background: var(--paper-3); border-bottom: 1px solid #e9e5f2; padding-block: .85rem; }
+.sample-banner-inner { display: flex; align-items: center; gap: .9rem; max-width: var(--wrap); margin: 0 auto; padding-inline: var(--gut); text-decoration: none; }
+.sample-banner-star { font-size: 1.1rem; color: var(--orange); flex-shrink: 0; }
+.sample-banner-tag { font-size: .68rem; font-weight: 800; letter-spacing: .14em; color: var(--ink-soft); white-space: nowrap; }
+.sample-banner-copy { font-size: .92rem; color: var(--ink); flex: 1; }
+.sample-banner-copy strong { color: var(--purple); }
+.sample-banner-go { font-weight: 800; font-size: .92rem; color: var(--ink); white-space: nowrap; border-bottom: 2px solid var(--orange); padding-bottom: .1rem; }
+.sample-banner:hover .sample-banner-go { color: var(--orange); }
+@media (max-width: 860px) {
+  .sample-banner-inner { flex-wrap: wrap; gap: .4rem .7rem; }
+  .sample-banner-copy { flex: 1 1 100%; order: 3; font-size: .86rem; }
+  .sample-banner-go { order: 2; font-size: .84rem; }
+}
+
+/* ---------- checkout: card brands + secure badge ---------- */
+.card-brands { display: flex; flex-wrap: wrap; gap: .4rem; margin: 1.05rem 0 0; }
+.brand-chip { display: inline-flex; align-items: center; height: 26px; padding: 0 .6rem; border-radius: 6px; border: 1px solid #e4e0f0; background: #fff; font-size: .68rem; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-soft); box-shadow: 0 1px 2px -1px rgba(23, 18, 39, .15); }
+.brand-visa { color: #1a1f71; font-style: italic; letter-spacing: .12em; }
+.brand-mc { color: var(--ink); }
+.brand-amex { color: #2e77bc; }
+.brand-apple { color: var(--ink); }
+.secure-note { display: flex; align-items: center; gap: .55rem; margin: 1rem 0 0; font-size: .83rem; font-weight: 600; color: var(--green); }
+.secure-note strong { font-weight: 800; }
+.secure-lock { fill: currentColor; flex-shrink: 0; }
+.secure-note svg { display: block; }
