@@ -80,6 +80,13 @@ try {
 
   ok("home wholesale footer column", home.text.includes('h4>Wholesale'));
 
+  // apparel styles
+  const hoodies = (await get("/shop/hoodies")).text;
+  ok("hoodies stock colors", hoodies.includes('data-finish="black"') && hoodies.includes('data-finish="white"') && hoodies.includes('data-finish="navy"'));
+  const tees = (await get("/shop/tour-tees")).text;
+  ok("tees stock colors", tees.includes('data-finish="black"') && tees.includes('data-finish="white"') && tees.includes('data-finish="navy"'));
+  ok("tees spec colors row", tees.includes("Black, white or navy"));
+
   // 404 handling
   const { status: nf } = await get("/shop/does-not-exist");
   ok("unknown product 404", nf === 404, `status ${nf}`);
