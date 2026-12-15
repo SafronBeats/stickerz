@@ -66,8 +66,8 @@ function serveSitemap(res) {
   const staticPages = ["/", "/shop", "/design", "/samples", "/help", "/crew-pass", "/contact", "/track", "/cart", "/checkout"];
   const categories = CATEGORIES.map((c) => `/shop/${c.key}`);
   const products = PRODUCTS.filter((p) => !p.hidden).map((p) => `/shop/${p.slug}`);
-  // Some product slugs collide with category keys — those URLs resolve to the
-  // category page, so the sitemap lists them once.
+  // Some product slugs collide with category keys — the product page wins,
+  // so the sitemap lists them once.
   const urls = [...new Set([...staticPages, ...categories, ...products])]
     .map((p) => `  <url><loc>${base}${p}</loc></url>`)
     .join("\n");
@@ -309,9 +309,13 @@ const server = createServer(async (req, res) => {
 
     if (path.startsWith("/shop/")) {
       const slug = decodeURIComponent(path.slice(6)).replace(/\/$/, "");
+      // Product first — magnets/buttons/keychains collide with category keys,
+      // so the product page wins and the category lives at /shop?c=<key>.
+      if (getProduct(slug)) {
+        const view = await views.productPage(slug);
+        if (view) return page(res, view);
+      }
       if (CATEGORIES.some((c) => c.key === slug)) return page(res, await views.shop(slug));
-      const view = await views.productPage(slug);
-      if (view) return page(res, view);
       return page(res, views.notFound(), 404);
     }
 

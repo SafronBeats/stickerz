@@ -16,16 +16,16 @@ npm run dev      # watch mode
 | Path | What it does |
 | --- | --- |
 | `server.js` | HTTP server, routes, checkout orchestration, static files |
-| `lib/catalog.js` | 14 products: tiers, sizes, finishes, specs, promos |
+| `lib/catalog.js` | 24 products: tiers, sizes, finishes, specs, promos |
 | `lib/pricing.js` | Server-authoritative pricing: tier interpolation, size/finish math, cart, promos |
-| `lib/pages.js` | Every page body (home, shop, product, cart, checkout, order, artists, proofs, help, samples, crew pass, contact, track, 404) |
+| `lib/pages.js` | Every page body (home, shop, product, cart, checkout, order, design, tees, samples, crew pass, help, contact, track, 404) |
 | `lib/ui.js` | Layout, nav, footer, product cards, reviews, FAQ |
 | `lib/stripe.js` | Stripe Checkout Sessions + webhook signature verification |
 | `lib/paypal.js` | PayPal Orders v2 create + capture |
 | `lib/store.js` | Atomic JSON storage for orders, signups, messages |
 | `public/css/site.css` | The whole design system |
 | `public/js/site.js` | Cart, product configurator, live quote, checkout |
-| `public/assets/stickers/` | 19 original die-cut SVG designs |
+| `public/assets/stickers/` | 23 original die-cut SVG designs |
 | `scripts/build-art.mjs` | Regenerates the sticker artwork |
 
 ## Pricing model
