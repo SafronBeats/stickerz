@@ -36,10 +36,15 @@ try {
   await delay(800);
 
   // pages
-  for (const p of ["/", "/shop", "/cart", "/checkout", "/help", "/samples", "/crew-pass", "/contact", "/track", "/shop/circle-stickers"]) {
+  for (const p of ["/", "/shop", "/shop?m=apparel", "/shop?m=vinyl&c=stickers", "/cart", "/checkout", "/help", "/samples", "/crew-pass", "/contact", "/track", "/shop/circle-stickers"]) {
     const { status } = await get(p);
     ok(`GET ${p}`, status === 200, `status ${status}`);
   }
+
+  // method filter narrows the grid
+  const apparelShop = await get("/shop?m=apparel");
+  const apparelCards = (apparelShop.text.match(/pcard-body/g) || []).length;
+  ok("shop?m=apparel filters to apparel", apparelCards === 5, `cards=${apparelCards}`);
 
   // every product page
   const { PRODUCTS } = await import("../lib/catalog.js");

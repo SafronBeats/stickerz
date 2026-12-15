@@ -585,6 +585,7 @@ input, select, textarea { font: inherit; color: inherit; }
 }
 .field-hint { font-size: 0.68rem; color: var(--ink-soft); line-height: 1.4; }
 .chip-row { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.chip-label { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); align-self: center; margin-right: 0.25rem; }
 .chip {
   border: 1px solid #d8d6d3;
   background: #ffffff;
