@@ -308,6 +308,8 @@ const server = createServer(async (req, res) => {
 
     if (path === "/") return page(res, views.home());
 
+    if (path === "/tees") return page(res, await views.tees());
+
     if (path === "/shop") return page(res, await views.shop(url.searchParams.get("c")));
 
     if (path.startsWith("/shop/")) {

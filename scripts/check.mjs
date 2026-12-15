@@ -86,7 +86,11 @@ try {
   const tees = (await get("/shop/tour-tees")).text;
   ok("tees stock colors", tees.includes('data-finish="black"') && tees.includes('data-finish="white"') && tees.includes('data-finish="navy"'));
   ok("tees spec colors row", tees.includes("Black, white or navy"));
-  ok("tees styles section", tees.includes("STYLES TO SEE") && (tees.match(/class="inv-card"/g) || []).length >= 8);
+  const teesPage = await get("/tees");
+  ok("tees selection page 200", teesPage.status === 200, `status ${teesPage.status}`);
+  ok("tees page shows the styles", teesPage.text.includes("EVERY TEE WE CAN PRINT") && teesPage.text.includes("Unisex classic tee"));
+  ok("tees page shows print areas", teesPage.text.includes("tee-area-val") && teesPage.text.includes("FRONT"));
+  ok("tees link points to selection", (await get("/shop")).text.includes('href="/tees"'));
   ok("hoodies styles section", hoodies.includes("STYLES TO SEE"));
 
   // 404 handling
