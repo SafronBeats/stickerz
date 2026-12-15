@@ -52,7 +52,7 @@ for (const p of PRODUCTS) {
 }
 const coreRoutes = [
   ["cart.html", "Cart", () => cart()],
-  ["checkout.html", "Checkout", () => checkout({ squareOn: true, paypalOn: false })],
+  ["checkout.html", "Checkout", () => checkout({ stripeOn: true, paypalOn: false })],
   ["help.html", "Help", () => help()],
   ["design.html", "Design", () => design()],
   ["samples.html", "Samples", () => samples()],
