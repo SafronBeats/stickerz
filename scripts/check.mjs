@@ -72,6 +72,14 @@ try {
   ok("checkout secure badge", checkoutHtml.includes('class="secure-note"') && checkoutHtml.includes("Secure checkout"));
   ok("checkout has one h1", (checkoutHtml.match(/<h1[\s>]/g) || []).length === 1);
 
+  // p2
+  ok("home wholesale band", home.text.includes('class="wholesale"') && home.text.includes("Shopify"));
+  ok("home rating centralized", home.text.includes("91,902") && home.text.includes("4.9"));
+  const prod = (await get("/shop/die-cut-stickers")).text;
+  ok("product page shows ratings", prod.includes("91,902") && prod.includes("product-rating"));
+
+  ok("home wholesale footer column", home.text.includes('h4>Wholesale'));
+
   // 404 handling
   const { status: nf } = await get("/shop/does-not-exist");
   ok("unknown product 404", nf === 404, `status ${nf}`);
