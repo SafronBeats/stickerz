@@ -16,9 +16,9 @@ npm run dev      # watch mode
 | Path | What it does |
 | --- | --- |
 | `server.js` | HTTP server, routes, checkout orchestration, static files |
-| `lib/catalog.js` | 24 products: tiers, sizes, finishes, specs, promos |
+| `lib/catalog.js` | 24 products: tiers, sizes, finishes, specs, promos, print-method buckets |
 | `lib/pricing.js` | Server-authoritative pricing: tier interpolation, size/finish math, cart, promos |
-| `lib/pages.js` | Every page body (home, shop, product, cart, checkout, order, design, tees, samples, crew pass, help, contact, track, 404) |
+| `lib/pages.js` | Every page body (home, shop — category and print-method filters, product, cart, checkout, order, design, tees, samples, crew pass, help, contact, track, 404) |
 | `lib/ui.js` | Layout, nav, footer, product cards, reviews, FAQ |
 | `lib/stripe.js` | Stripe Checkout Sessions + webhook signature verification |
 | `lib/paypal.js` | PayPal Orders v2 create + capture |
