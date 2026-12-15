@@ -48,6 +48,21 @@ try {
     ok(`product ${p.slug}`, status === 200, `status ${status}`);
   }
 
+  // seo & hero
+  const home = await get("/");
+  ok("home has one h1 (the hero)", (home.text.match(/<h1[\s>]/g) || []).length === 1, `h1s=${(home.text.match(/<h1[\s>]/g) || []).length}`);
+  ok("home canonical URL", home.text.includes('<link rel="canonical" href="https://makemerch.ca/"'));
+  ok("home og:image", home.text.includes('property="og:image"') && home.text.includes("/assets/mockups/die-cut-stickers.jpg"));
+  ok("home twitter:card", home.text.includes('name="twitter:card"'));
+  ok("home JSON-LD Organization", home.text.includes('application/ld+json') && home.text.includes("Organization"));
+  ok("home FAQPage JSON-LD", home.text.includes("FAQPage"));
+  ok("home hero section", home.text.includes('class="hero"') && home.text.includes("hero-img-main"));
+  ok("checkout promo form", (await get("/checkout")).text.includes("data-co-promo-form"));
+  const sitemap = await get("/sitemap.xml");
+  ok("sitemap.xml", sitemap.status === 200 && sitemap.text.includes("<urlset") && sitemap.text.includes("/shop/die-cut-stickers"), `status ${sitemap.status}`);
+  const robots = await get("/robots.txt");
+  ok("robots.txt", robots.status === 200 && robots.text.includes("Sitemap:"), `status ${robots.status}`);
+
   // 404 handling
   const { status: nf } = await get("/shop/does-not-exist");
   ok("unknown product 404", nf === 404, `status ${nf}`);

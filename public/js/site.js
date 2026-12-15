@@ -215,6 +215,20 @@ function priceFor(p, sizeKey, finishKey, rawQty) {
 function initChrome() {
   refreshCount();
 
+  // Sticky mobile bar: hide it once the footer is on screen.
+  const sticky = $("[data-sticky-cta]");
+  const footer = $(".footer");
+  if (sticky && footer) {
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((e) => sticky.classList.toggle("show", !e.isIntersecting));
+      }, { rootMargin: "0px 0px -80px 0px" });
+      io.observe(footer);
+    } else {
+      sticky.classList.add("show");
+    }
+  }
+
   const burger = $("[data-burger]");
   const mobile = $("[data-mobile-menu]");
   if (burger && mobile) {
@@ -622,22 +636,16 @@ function initCheckoutPage() {
     sync();
   });
 
-  async function priceCart() {
+  async function cartRequest(promoCode) {
     const res = await fetch("/api/cart", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ items: getCart(), promo: getPromo() }),
+      body: JSON.stringify({ items: getCart(), promo: promoCode ?? getPromo() }),
     });
     return res.json();
   }
 
-  (async () => {
-    const items = getCart();
-    if (!items.length) {
-      location.href = "/cart";
-      return;
-    }
-    const data = await priceCart();
+  function renderSummary(data) {
     $("[data-mini-lines]").innerHTML = (data.items || [])
       .map(
         (i) => `<div class="summary-row" style="font-size:.78rem"><span>${i.name} · ${i.sizeLabel} × ${i.qty}</span><span>${money(i.line)}</span></div>`
@@ -650,7 +658,45 @@ function initCheckoutPage() {
       dRow?.removeAttribute("hidden");
       $("[data-sum-discount]").textContent = `−${data.formatted.discount}`;
     } else dRow?.setAttribute("hidden", "");
+  }
+
+  // Promo code in the checkout summary: pre-fill from the cart, allow a fresh attempt here.
+  const coPromoForm = $("[data-co-promo-form]");
+  const coPromoNote = $("[data-co-promo-note]");
+  const setCoPromoNote = (text, cls) => {
+    if (!coPromoNote) return;
+    coPromoNote.textContent = text;
+    coPromoNote.className = `promo-note ${cls || ""}`.trim();
+  };
+
+  (async () => {
+    const items = getCart();
+    if (!items.length) {
+      location.href = "/cart";
+      return;
+    }
+    if (coPromoForm) {
+      const existing = getPromo();
+      coPromoForm.querySelector("input").value = existing;
+      if (existing) setCoPromoNote(`${existing} applied`, "ok");
+    }
+    renderSummary(await cartRequest());
   })();
+
+  coPromoForm?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const code = coPromoForm.querySelector("input").value.trim().toUpperCase();
+    const data = await cartRequest(code);
+    if (data.promo) {
+      setPromo(code);
+      toast(`${code} applied`);
+      setCoPromoNote(`${data.promo.code} — ${data.promo.label}`, "ok");
+    } else {
+      setPromo("");
+      setCoPromoNote(data.promoError || "That code didn’t land.", "err");
+    }
+    renderSummary(data);
+  });
 
   const artInput = $("[data-art-input]");
   const artStatus = $("[data-art-status]");
@@ -743,7 +789,7 @@ function initSteps() {
   const currentShip = () => (ships.find((s) => s.getAttribute("aria-pressed") === "true") || { dataset: { ship: "us" } }).dataset.ship;
   const render = () => {
     const ship = currentShip();
-    summary.textContent = `${currentQty()} pieces · ${labels[ship]} (${days[ship]}) · free tracked shipping · 4-day production after proof`;
+    summary.textContent = `${currentQty()} pieces · ${labels[ship]} (${days[ship]}) · free tracked shipping · arrives in 6–7 days after approval`;
   };
   chips.forEach((c) => c.addEventListener("click", () => {
     chips.forEach((x) => x.setAttribute("aria-pressed", x === c ? "true" : "false"));

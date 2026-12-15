@@ -61,6 +61,18 @@ const redirect = (res, location, status = 303) => {
   res.end();
 };
 
+function serveSitemap(res) {
+  const base = "https://makemerch.ca";
+  const staticPages = ["/", "/shop", "/design", "/samples", "/help", "/crew-pass", "/contact", "/track", "/cart", "/checkout"];
+  const categories = CATEGORIES.map((c) => `/shop/${c.key}`);
+  const products = PRODUCTS.filter((p) => !p.hidden).map((p) => `/shop/${p.slug}`);
+  const urls = [...staticPages, ...categories, ...products]
+    .map((p) => `  <url><loc>${base}${p}</loc></url>`)
+    .join("\n");
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>`;
+  send(res, 200, xml, "application/xml");
+}
+
 function readBody(req, limit = 1_000_000) {
   return new Promise((resolve, reject) => {
     let size = 0;
@@ -96,7 +108,6 @@ async function serveStatic(res, pathname) {
   }
 }
 
-const page = (res, view, status = 200) => send(res, status, views.layout(view));
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -215,6 +226,7 @@ async function handlePaypalReturn(req, res, url) {
 // ------------------------------------------------------------------ routes
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, BASE_URL);
+  const page = (res, view, status = 200) => send(res, status, views.layout({ ...view, path: url.pathname }));
   const path = url.pathname;
   const method = req.method || "GET";
 
@@ -282,6 +294,8 @@ const server = createServer(async (req, res) => {
     }
 
     if (path === "/checkout/paypal/return" && method === "GET") return handlePaypalReturn(req, res, url);
+
+    if (path === "/sitemap.xml") return serveSitemap(res);
 
     // ---- pages
     if (method !== "GET" && method !== "HEAD") return send(res, 405, "Method not allowed", "text/plain");
