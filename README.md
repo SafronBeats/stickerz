@@ -18,7 +18,7 @@ npm run dev      # watch mode
 | `server.js` | HTTP server, routes, checkout orchestration, static files |
 | `lib/catalog.js` | 24 products: tiers, sizes, finishes, specs, promos, print-method buckets |
 | `lib/pricing.js` | Server-authoritative pricing: tier interpolation, size/finish math, cart, promos |
-| `lib/pages.js` | Every page body (home, shop — category and print-method filters, product, cart, checkout, order, design, tees, samples, crew pass, help, contact, track, 404) |
+| `lib/pages.js` | Every page body (home, shop — category and print-method filters, product, cart, checkout, order, tees, samples, crew pass, help, contact, track, 404) |
 | `lib/ui.js` | Layout, nav, footer, product cards, reviews, FAQ |
 | `lib/stripe.js` | Stripe Checkout Sessions + webhook signature verification |
 | `lib/paypal.js` | PayPal Orders v2 create + capture |
@@ -81,30 +81,6 @@ expire after ~72h, so the page falls back to the static photo if one dies.
 - `GET /api/mockup/{taskKey}` — polls the task, returns `ready` + mockup URL (or `failed` / `pending`).
 - `PUBLIC_URL` env var — where Printful fetches the stored art from (defaults to the live site).
 - Sticker pages: the uploaded design art overlays the static product photo at the selected size.
-
-## Design maker (design page)
-
-The /design page is a built-in, Canva-style design studio — no external
-widget required. It previews your design live on the die-cut-stickers
-product photo:
-
-- **Live preview** — your uploaded art (or the brand text) shows on the
-  product above the fold; the text badge follows the selected font and color.
-- **Artwork** — upload PNG/JPEG/WebP/SVG (under 2.5 MB).
-- **Background keying** — canvas flood-fill from the image edges; works best
-  on plain solid backgrounds. The subject is kept transparent.
-- **Effects** — Shadow, Outline (uses the selected color), Glow, Soft blur.
-- **Text & fonts** — edit the text live; pick from the full font library
-  (search bar + live count); the badge follows the selection.
-- **Color** — six brand swatches applied to the badge (and the outline effect).
-- **Grid & clean stage** — a Canva-style toolbar above the stage: toggle rule-of-thirds + center-cross guides, or hide the baked-in MAKEMERCH mock-up photo so only your design shows.
-- **Remove artwork** — the Remove button under Artwork, or the Delete key (ignored while typing), clears your image.
-- **Placement** — drag, size, rotate and reset, just like the product pages.
-- Stickers run 2″ × 2″ to 6″ × 6″ — the honest note under the stage says so.
-
-The home page keeps its quick builder; the sticker product pages keep their
-own design panel. The design page is the place to design the run before
-starting it.
 
 ## Live canvas placement (Tier 2)
 

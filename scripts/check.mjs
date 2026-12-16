@@ -93,6 +93,8 @@ try {
   ok("tees spec colors row", tees.includes("Black, white or navy"));
   const teesRedirect = await get("/tees");
   ok("tees 301-redirects to product page", teesRedirect.status === 301 && teesRedirect.headers.get("location") === "/shop/tour-tees", `status ${teesRedirect.status} location ${teesRedirect.headers.get("location")}`);
+  const designRedirect = await get("/design");
+  ok("design page 301-redirects to shop", designRedirect.status === 301 && designRedirect.headers.get("location") === "/shop", `status ${designRedirect.status} location ${designRedirect.headers.get("location")}`);
   const teesCanonical = await get("/shop/tour-tees");
   ok("canonical tees page shows the styles", teesCanonical.text.includes("STYLES TO SEE") && teesCanonical.text.includes("Unisex classic tee"));
   ok("canonical tees page shows print areas", teesCanonical.text.includes("tee-area-val") && teesCanonical.text.includes("FRONT"));
@@ -142,19 +144,6 @@ try {
   ok("stage placement controls on apparel page", t2Apparel.text.includes("data-stage-controls") && t2Apparel.text.includes("data-stage-scale"), "controls missing");
   ok("honest apparel stage-size honest label", t2Apparel.text.includes("sizes S–2XL") || t2Apparel.text.includes("sizes S-2XL"), "apparel size label missing");
 
-  // design page: the built-in design maker
-  const design = await get("/design");
-  ok("design page renders the design maker", design.text.includes("data-dm-maker"), "dm-maker missing");
-  ok("design page renders the live stage with product photo", design.text.includes("data-dm-stage") && design.text.includes("data-dm-photo"), "dm-stage missing");
-  ok("design page renders the text badge", design.text.includes("data-dm-badge"), "dm-badge missing");
-  ok("design page renders art upload + key-out", design.text.includes("data-dm-image") && design.text.includes("data-dm-keyout"), "dm-artwork missing");
-  ok("design page renders effects", design.text.includes("data-dm-effects") && design.text.includes("data-dm-effect"), "dm-effects missing");
-  ok("design page renders font picker", design.text.includes("data-dm-font") && design.text.includes("data-dm-font-search"), "dm-font missing");
-  ok("design page renders color swatches", design.text.includes("data-dm-colors"), "dm-colors missing");
-  ok("design page has grid + clean stage toggles", design.text.includes("data-dm-grid-toggle") && design.text.includes("data-dm-clean-toggle"), "dm-toolbar missing");
-  ok("design page renders grid overlay SVG", design.text.includes("data-dm-grid"), "dm-grid missing");
-  ok("design page renders remove artwork button", design.text.includes("data-dm-remove"), "dm-remove missing");
-  ok("design page keeps the start-your-run CTA", design.text.includes("/shop/die-cut-stickers"), "cta missing");
 
   process.exitCode = failures ? 1 : 0;
   console.log(failures ? `\n${failures} check(s) failed` : "\nAll checks passed");

@@ -64,7 +64,7 @@ const redirect = (res, location, status = 303) => {
 
 function serveSitemap(res) {
   const base = "https://makemerch.ca";
-  const staticPages = ["/", "/shop", "/design", "/samples", "/help", "/crew-pass", "/contact", "/track", "/cart", "/checkout"];
+  const staticPages = ["/", "/shop", "/samples", "/help", "/crew-pass", "/contact", "/track", "/cart", "/checkout"];
   const categories = CATEGORIES.map((c) => `/shop/${c.key}`);
   const products = PRODUCTS.filter((p) => !p.hidden).map((p) => `/shop/${p.slug}`);
   // Some product slugs collide with category keys — the product page wins,
@@ -352,6 +352,7 @@ const server = createServer(async (req, res) => {
 
     // /tees is retired — the canonical page is the product page.
     if (path === "/tees") return redirect(res, "/shop/tour-tees", 301);
+    if (path === "/design") return redirect(res, "/shop", 301);
 
     if (path === "/shop") return page(res, await views.shop(url.searchParams.get("c"), url.searchParams.get("m")));
 
@@ -370,7 +371,6 @@ const server = createServer(async (req, res) => {
     if (path === "/cart") return page(res, views.cart());
     if (path === "/checkout") return page(res, views.checkout({ stripeOn: stripeEnabled(), paypalOn: paypalEnabled() }));
     if (path === "/help") return page(res, views.help());
-    if (path === "/design") return page(res, views.design());
     if (path === "/samples") return page(res, views.samples());
     if (path === "/crew-pass") return page(res, views.crewPass());
     if (path === "/contact") return page(res, views.contact());

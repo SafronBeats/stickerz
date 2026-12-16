@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { home, shop, design, cart, checkout, help, samples, crewPass, contact, track, productPage } from "../lib/pages.js";
+import { home, shop, cart, checkout, help, samples, crewPass, contact, track, productPage } from "../lib/pages.js";
 import { layout } from "../lib/ui.js";
 import { PRODUCTS, CATEGORIES } from "../lib/catalog.js";
 
@@ -18,7 +18,7 @@ const pageFile = (clean) => {
   if (clean === "shop") return "shop.html";
   if (CATEGORY_SET.has(clean)) return `shop-${clean}.html`;
   if (PRODUCT_SET.has(clean)) return `product-${clean}.html`;
-  const core = { cart: "cart.html", checkout: "checkout.html", help: "help.html", design: "design.html", samples: "samples.html", "crew-pass": "crew-pass.html", contact: "contact.html", track: "track.html", order: "order.html" };
+  const core = { cart: "cart.html", checkout: "checkout.html", help: "help.html", samples: "samples.html", "crew-pass": "crew-pass.html", contact: "contact.html", track: "track.html", order: "order.html" };
   if (core[clean]) return core[clean];
   if (clean.startsWith("shop/")) {
     const slug = clean.slice(5);
@@ -53,7 +53,6 @@ const coreRoutes = [
   ["cart.html", "Cart", () => cart()],
   ["checkout.html", "Checkout", () => checkout({ stripeOn: true, paypalOn: false })],
   ["help.html", "Help", () => help()],
-  ["design.html", "Design", () => design()],
   ["samples.html", "Samples", () => samples()],
   ["crew-pass.html", "Crew Pass", () => crewPass()],
   ["contact.html", "Contact", () => contact()],
