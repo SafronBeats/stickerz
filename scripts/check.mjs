@@ -142,6 +142,13 @@ try {
   ok("stage placement controls on apparel page", t2Apparel.text.includes("data-stage-controls") && t2Apparel.text.includes("data-stage-scale"), "controls missing");
   ok("honest apparel stage-size honest label", t2Apparel.text.includes("sizes S–2XL") || t2Apparel.text.includes("sizes S-2XL"), "apparel size label missing");
 
+  // design page: EDM slot + honest fallback (widget unavailable without scope)
+  const design = await get("/design");
+  ok("design page renders EDM slot", design.text.includes("data-edm-slot"), "edm-slot missing");
+  ok("design page has honest fallback panel", design.text.includes("data-edm-fallback") && design.text.includes("data-design-panel"), "fallback panel missing");
+  const nonce = await get("/api/edm/nonce");
+  ok("api/edm/nonce responds", nonce.status === 200 || nonce.status === 503, `status ${nonce.status}`);
+
   process.exitCode = failures ? 1 : 0;
   console.log(failures ? `\n${failures} check(s) failed` : "\nAll checks passed");
 } catch (err) {

@@ -1585,7 +1585,13 @@ table.matrix { width: 100%; border-collapse: collapse; min-width: 430px; }
 .art-error[hidden], .art-status[hidden], .art-note[hidden] { display: none; }
 
 /* ----------------------------- design page ----------------------------- */
-.design-page-wrap { max-width: 760px; margin: 2rem auto 0; }
+.design-page-wrap { max-width: 860px; margin: 2rem auto 0; }
+.edm-slot { width: 100%; }
+.edm-frame { display: block; width: 100%; height: 720px; border: 0; border-radius: 14px; overflow: hidden; }
+.edm-loading { text-align: center; color: var(--ink-soft); font-size: 0.9rem; padding: 3.5rem 1rem; }
+.edm-loading-muted { opacity: 0.85; }
+.edm-fallback { max-width: 760px; margin: 0 auto; }
+.edm-fallback-note { text-align: center; font-size: 0.82rem; color: var(--ink-soft); background: rgba(23, 18, 39, 0.04); border: 1px dashed #d8d4f0; border-radius: 10px; padding: 0.55rem 0.8rem; margin: 0 0 1rem; line-height: 1.45; }
 .design-page-wrap .opt-label h3 { font-family: "Anton", sans-serif; font-weight: 400; font-size: 1.2rem; }
 .design-page-wrap .design-panel { background: var(--paper); border: 1px solid #e9e5f2; border-radius: 16px; padding: 1.4rem; box-shadow: 0 12px 28px -16px rgba(23, 18, 39, 0.3); }
 .design-page-foot { display: flex; gap: .8rem; justify-content: center; margin: 2rem auto 3rem; flex-wrap: wrap; }

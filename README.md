@@ -82,6 +82,22 @@ expire after ~72h, so the page falls back to the static photo if one dies.
 - `PUBLIC_URL` env var — where Printful fetches the stored art from (defaults to the live site).
 - Sticker pages: the uploaded design art overlays the static product photo at the selected size.
 
+## Printful Embedded Design Maker (design page)
+
+The /design page now loads Printful's Embedded Design Maker as its primary
+experience. The server fetches a nonce from Printful's
+`POST /embedded-designer/nonces` route (`/api/edm/nonce`) and injects the
+white-label iframe into the page; without a valid nonce the built-in studio
+below stays visible with an honest note.
+
+**Honest state**: EDM requires an enterprise access grant (https://www.printful.com/enterprise/embedded-design-maker)
+and a Printful token with the "Embedded Designer" extension — the current
+token lacks the `product_templates/write` scope, so the nonce call fails
+with 403 and the fallback panel renders. To enable the widget, submit the
+enterprise form and/or create a token with the Embedded Designer extension
+(optional `EDM_API_TOKEN` env var takes precedence). The exact EDM embed
+URL is best-effort and will be revisited once the enterprise access is granted.
+
 ## Live canvas placement (Tier 2)
 
 Every product page (stickers and apparel) shows the live art overlay with

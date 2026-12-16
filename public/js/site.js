@@ -1074,9 +1074,51 @@ function initArtPanel() {
   });
 }
 
+// ------------------------------------------------------------------ EDM (Printful Embedded Design Maker)
+// The design page loads the white-label EDM iframe. The server fetches the
+// nonce; when it fails (missing enterprise access / scoped token), the built-in
+// studio below stays visible with an honest note.
+function initEdm() {
+  const slot = $("[data-edm-slot]");
+  if (!slot) return;
+  const fallback = $("[data-edm-fallback]");
+  const loading = $("[data-edm-loading]");
+
+  function showFallback(reason) {
+    if (loading) {
+      loading.textContent = reason || "Printful's Embedded Design Maker is not available here.";
+      loading.classList.add("edm-loading-muted");
+    }
+    if (fallback) fallback.hidden = false;
+  }
+
+  fetch("/api/edm/nonce")
+    .then((r) => r.json())
+    .then((data) => {
+      if (!data || !data.nonce) {
+        showFallback(data && data.error ? "Printful: " + data.error : "Printful's Embedded Design Maker is not available here.");
+        return;
+      }
+      const url = data.embedUrl || ("https://www.printful.com/design/embedded/?nonce=" + encodeURIComponent(data.nonce));
+      const iframe = document.createElement("iframe");
+      iframe.className = "edm-frame";
+      iframe.title = "Printful Embedded Design Maker";
+      iframe.loading = "lazy";
+      iframe.src = url;
+      iframe.addEventListener("error", () => {
+        if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+        showFallback("The EDM iframe could not load — the built-in studio below works in the meantime.");
+      });
+      slot.innerHTML = "";
+      slot.appendChild(iframe);
+    })
+    .catch(() => showFallback());
+}
+
 // ------------------------------------------------------------------ boot
 initSteps();
 initChrome();
+initEdm();
 initDesignPanel();
 initArtPanel();
 initPlacement();
