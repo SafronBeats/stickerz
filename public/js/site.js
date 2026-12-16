@@ -1075,9 +1075,10 @@ function initArtPanel() {
 }
 
 // ------------------------------------------------------------------ EDM (Printful Embedded Design Maker)
-// The design page loads the white-label EDM iframe. The server fetches the
-// nonce; when it fails (missing enterprise access / scoped token), the built-in
-// studio below stays visible with an honest note.
+// The design page loads Printful's white-label EDM via its documented
+// embed.js (PFDesignMaker). The server provides the nonce; when it fails
+// (missing enterprise access / scoped token), the built-in studio below
+// stays visible with an honest note.
 function initEdm() {
   const slot = $("[data-edm-slot]");
   if (!slot) return;
@@ -1092,6 +1093,16 @@ function initEdm() {
     if (fallback) fallback.hidden = false;
   }
 
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = src;
+      s.onload = () => resolve();
+      s.onerror = () => reject(new Error("script load failed"));
+      document.head.appendChild(s);
+    });
+  }
+
   fetch("/api/edm/nonce")
     .then((r) => r.json())
     .then((data) => {
@@ -1099,18 +1110,20 @@ function initEdm() {
         showFallback(data && data.error ? "Printful: " + data.error : "Printful's Embedded Design Maker is not available here.");
         return;
       }
-      const url = data.embedUrl || ("https://www.printful.com/design/embedded/?nonce=" + encodeURIComponent(data.nonce));
-      const iframe = document.createElement("iframe");
-      iframe.className = "edm-frame";
-      iframe.title = "Printful Embedded Design Maker";
-      iframe.loading = "lazy";
-      iframe.src = url;
-      iframe.addEventListener("error", () => {
-        if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
-        showFallback("The EDM iframe could not load — the built-in studio below works in the meantime.");
+      return loadScript("https://files.cdn.printful.com/embed/embed.js").then(() => {
+        if (typeof window.PFDesignMaker !== "function") {
+          showFallback("The EDM script did not load — the built-in studio below works in the meantime.");
+          return;
+        }
+        if (loading) loading.remove();
+        const edm = new window.PFDesignMaker({
+          elemId: slot.id || "edm-embed",
+          nonce: data.nonce,
+          iframeClassName: "edm-frame",
+          debug: true,
+          onError: (err) => showFallback("Printful: " + (err || "widget error")),
+        });
       });
-      slot.innerHTML = "";
-      slot.appendChild(iframe);
     })
     .catch(() => showFallback());
 }
