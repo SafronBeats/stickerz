@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { home, shop, design, cart, checkout, help, samples, crewPass, contact, track, productPage, tees } from "../lib/pages.js";
+import { home, shop, design, cart, checkout, help, samples, crewPass, contact, track, productPage } from "../lib/pages.js";
 import { layout } from "../lib/ui.js";
 import { PRODUCTS, CATEGORIES } from "../lib/catalog.js";
 
@@ -13,12 +13,12 @@ const PRODUCT_SET = new Set(PRODUCTS.map((p) => p.slug));
 const CATEGORY_SET = new Set(CATEGORIES.map((c) => c.key));
 
 const pageFile = (clean) => {
+  if (clean === "tees") return "product-tour-tees.html";
   if (clean === "") return "home.html";
   if (clean === "shop") return "shop.html";
   if (CATEGORY_SET.has(clean)) return `shop-${clean}.html`;
   if (PRODUCT_SET.has(clean)) return `product-${clean}.html`;
   const core = { cart: "cart.html", checkout: "checkout.html", help: "help.html", design: "design.html", samples: "samples.html", "crew-pass": "crew-pass.html", contact: "contact.html", track: "track.html", order: "order.html" };
-  if (clean === "tees") return "tees.html";
   if (core[clean]) return core[clean];
   if (clean.startsWith("shop/")) {
     const slug = clean.slice(5);
@@ -46,7 +46,6 @@ pages.push({ file: "shop.html", label: "Shop — full inventory", group: "Shop",
 for (const c of CATEGORIES) {
   pages.push({ file: `shop-${c.key}.html`, label: `Shop — ${c.label}`, group: "Shop", render: () => shop(c.key) });
 }
-pages.push({ file: "tees.html", label: "Tee selection", group: "Core", render: () => tees() });
 for (const p of PRODUCTS) {
   pages.push({ file: `product-${p.slug}.html`, label: p.nav || p.name, group: "Products", render: () => productPage(p.slug) });
 }
