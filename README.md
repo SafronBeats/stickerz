@@ -68,8 +68,21 @@ BASE_URL=https://makemerch.ca
   the checkout page and the confirmation page say so explicitly. Every screen is
   testable without an account.
 
-Shipping is free on every order, matching the promise printed on every product
-page.
+## Garment mockups
+
+Hoodies, tees and mugs render customer-uploaded artwork on a real garment photo
+via the free Printful Mockup Generator. The art is stored and served at
+`/files/mockup/{id}.{ext}`, then sent to the generator as
+`POST /mockup-generator/create-task/{catalogId}` — task results poll via
+`/api/mockup/{taskKey}`. Lookups are cached for 1h; the temporary mockup URLs
+expire after ~72h, so the page falls back to the static photo if one dies.
+
+- `POST /api/mockup { slug, image }` — hosts the art, creates the task, returns `pending` + task key.
+- `GET /api/mockup/{taskKey}` — polls the task, returns `ready` + mockup URL (or `failed` / `pending`).
+- `PUBLIC_URL` env var — where Printful fetches the stored art from (defaults to the live site).
+- Sticker pages: the uploaded design art overlays the static product photo at the selected size.
+
+Shipping is free on every order, matching the promise printed on every product page.
 
 ## Notes
 
