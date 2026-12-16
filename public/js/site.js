@@ -1074,64 +1074,303 @@ function initArtPanel() {
   });
 }
 
-// ------------------------------------------------------------------ EDM (Printful Embedded Design Maker)
-// The design page loads Printful's white-label EDM via its documented
-// embed.js (PFDesignMaker). The server provides the nonce; when it fails
-// (missing enterprise access / scoped token), the built-in studio below
-// stays visible with an honest note.
-function initEdm() {
-  const slot = $("[data-edm-slot]");
-  if (!slot) return;
-  const fallback = $("[data-edm-fallback]");
-  const loading = $("[data-edm-loading]");
+// ------------------------------------------------------------ design maker
+// Canva-like studio on the design page: live art on the product, background
+// keying, fonts, colors, effects, and placement controls.
+function initDesignMaker() {
+  const panel = $("[data-dm-panel]");
+  if (!panel) return;
+  const stage = $("[data-dm-stage]");
+  const stack = $("[data-dm-stack]");
+  const art = $("[data-dm-art]");
+  const badge = $("[data-dm-badge]");
+  const badgeText = $("[data-dm-badge-text]");
+  const controls = $("[data-dm-controls]");
+  const status = $("[data-dm-status]");
+  const imageInput = $("[data-dm-image]");
+  const keyoutBtn = $("[data-dm-keyout]");
+  const textInput = $("[data-dm-text]");
+  const fontSelect = $("[data-dm-font]");
+  const fontSearch = $("[data-dm-font-search]");
+  const fontCount = $("[data-dm-font-count]");
+  const colors = $$("[data-dm-colors] [data-color]", panel);
+  const effectButtons = $$("[data-dm-effects] [data-dm-effect]", panel);
+  const scaleSlider = $("[data-dm-scale]");
+  const rotateSlider = $("[data-dm-rotate]");
+  const resetBtn = $("[data-dm-reset]");
 
-  function showFallback(reason) {
-    if (loading) {
-      loading.textContent = reason || "Printful's Embedded Design Maker is not available here.";
-      loading.classList.add("edm-loading-muted");
+  const state = {
+    image: null,
+    keyed: null,
+    keyout: false,
+    text: (textInput?.value || "").trim().slice(0, 30),
+    font: fontSelect?.value || "Anton",
+    color: "#12100e",
+    effects: new Set(),
+    tx: 0,
+    ty: 0,
+    scale: 1,
+    rotate: 0,
+  };
+
+  function effectFilters() {
+    const f = [];
+    if (state.effects.has("shadow")) f.push("drop-shadow(0 12px 20px rgba(18,16,14,.38))");
+    if (state.effects.has("glow")) f.push("drop-shadow(0 0 24px rgba(245,197,24,.9))");
+    if (state.effects.has("outline")) {
+      const c = state.color;
+      f.push("drop-shadow(2px 0 0 " + c + ")", "drop-shadow(-2px 0 0 " + c + ")", "drop-shadow(0 2px 0 " + c + ")", "drop-shadow(0 -2px 0 " + c + ")");
     }
-    if (fallback) fallback.hidden = false;
+    if (state.effects.has("blur")) f.push("blur(2px)");
+    return f.join(" ");
   }
 
-  function loadScript(src) {
+  function apply() {
+    stack.style.transform = "translate(calc(-50% + " + state.tx + "px), calc(-50% + " + state.ty + "px)) rotate(" + state.rotate + "deg) scale(" + state.scale + ")";
+    stack.style.filter = effectFilters();
+    badge.hidden = !state.text;
+    badgeText.textContent = state.text || "";
+    badge.style.fontFamily = state.font + ", sans-serif";
+    badge.style.color = state.color;
+    if (controls) controls.hidden = false;
+  }
+
+  function statusShow(msg) {
+    if (!status) return;
+    if (msg) {
+      status.textContent = msg;
+      status.classList.add("dm-help-active");
+    } else {
+      status.textContent = "Background keying works best on images with plain solid backgrounds.";
+      status.classList.remove("dm-help-active");
+    }
+  }
+
+  function setImage(src) {
+    state.image = src;
+    state.keyed = null;
+    state.keyout = false;
+    art.src = src;
+    art.hidden = false;
+    if (keyoutBtn) {
+      keyoutBtn.disabled = false;
+      keyoutBtn.setAttribute("aria-pressed", "false");
+      keyoutBtn.textContent = "Remove background";
+    }
+    apply();
+  }
+
+  imageInput?.addEventListener("change", () => {
+    const file = imageInput.files && imageInput.files[0];
+    if (!file) return;
+    if (file.size > 2.5 * 1024 * 1024) {
+      statusShow("That image is over 2.5 MB — pick a smaller one.");
+      imageInput.value = "";
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => setImage(String(reader.result));
+    reader.onerror = () => statusShow("Could not read that image.");
+    reader.readAsDataURL(file);
+  });
+
+  function loadImage(src) {
     return new Promise((resolve, reject) => {
-      const s = document.createElement("script");
-      s.src = src;
-      s.onload = () => resolve();
-      s.onerror = () => reject(new Error("script load failed"));
-      document.head.appendChild(s);
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = reject;
+      img.src = src;
     });
   }
 
-  fetch("/api/edm/nonce")
-    .then((r) => r.json())
-    .then((data) => {
-      if (!data || !data.nonce) {
-        showFallback(data && data.error ? "Printful: " + data.error : "Printful's Embedded Design Maker is not available here.");
+  async function keyout(dataUri) {
+    const img = await loadImage(dataUri);
+    const maxDim = 1200;
+    const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.max(1, Math.round(img.naturalWidth * scale));
+    const h = Math.max(1, Math.round(img.naturalHeight * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(img, 0, 0, w, h);
+    const imageData = ctx.getImageData(0, 0, w, h);
+    const data = imageData.data;
+    let r = 0, g = 0, b = 0, n = 0;
+    const step = Math.max(1, Math.floor(Math.min(w, h) / 24));
+    for (let x = 0; x < w; x += step) {
+      for (const y of [0, h - 1]) { const i = (y * w + x) * 4; r += data[i]; g += data[i + 1]; b += data[i + 2]; n++; }
+    }
+    for (let y = 0; y < h; y += step) {
+      for (const x of [0, w - 1]) { const i = (y * w + x) * 4; r += data[i]; g += data[i + 1]; b += data[i + 2]; n++; }
+    }
+    if (!n) return null;
+    const br = r / n, bg = g / n, bb = b / n;
+    const tol = 42;
+    const visited = new Uint8Array(w * h);
+    const stack = [];
+    for (let x = 0; x < w; x++) { stack.push(x); stack.push((h - 1) * w + x); }
+    for (let y = 1; y < h - 1; y++) { stack.push(y * w); stack.push(y * w + w - 1); }
+    let transparent = 0;
+    while (stack.length) {
+      const idx = stack.pop();
+      if (visited[idx]) continue;
+      visited[idx] = 1;
+      const i = idx * 4;
+      const d = Math.abs(data[i] - br) + Math.abs(data[i + 1] - bg) + Math.abs(data[i + 2] - bb);
+      if (d <= tol) {
+        if (data[i + 3] > 0) transparent++;
+        data[i + 3] = 0;
+        const x = idx % w, y = Math.floor(idx / w);
+        if (x > 0) stack.push(idx - 1);
+        if (x < w - 1) stack.push(idx + 1);
+        if (y > 0) stack.push(idx - w);
+        if (y < h - 1) stack.push(idx + w);
+      }
+    }
+    if (transparent < w * h * 0.03) return null;
+    ctx.putImageData(imageData, 0, 0);
+    return canvas.toDataURL("image/png");
+  }
+
+  keyoutBtn?.addEventListener("click", async () => {
+    if (!state.image) return;
+    if (state.keyout) {
+      state.keyout = false;
+      art.src = state.image;
+      keyoutBtn.setAttribute("aria-pressed", "false");
+      keyoutBtn.textContent = "Remove background";
+      statusShow("");
+      return;
+    }
+    keyoutBtn.disabled = true;
+    keyoutBtn.textContent = "Keying out…";
+    try {
+      const result = await keyout(state.image);
+      if (!result) {
+        keyoutBtn.disabled = false;
+        keyoutBtn.textContent = "Remove background";
+        statusShow("No plain background found — the image stays as uploaded.");
         return;
       }
-      return loadScript("https://files.cdn.printful.com/embed/embed.js").then(() => {
-        if (typeof window.PFDesignMaker !== "function") {
-          showFallback("The EDM script did not load — the built-in studio below works in the meantime.");
-          return;
+      state.keyed = result;
+      state.keyout = true;
+      art.src = result;
+      keyoutBtn.setAttribute("aria-pressed", "true");
+      keyoutBtn.textContent = "Use original";
+      keyoutBtn.disabled = false;
+      statusShow("Background removed — your subject stays.");
+    } catch {
+      keyoutBtn.disabled = false;
+      keyoutBtn.textContent = "Remove background";
+      statusShow("Could not remove the background.");
+    }
+  });
+
+  effectButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const key = btn.getAttribute("data-dm-effect");
+      if (state.effects.has(key)) state.effects.delete(key);
+      else state.effects.add(key);
+      btn.setAttribute("aria-pressed", String(state.effects.has(key)));
+      apply();
+    });
+  });
+
+  textInput?.addEventListener("input", () => {
+    state.text = textInput.value.trim().slice(0, 30);
+    apply();
+  });
+
+  fontSelect?.addEventListener("change", () => {
+    state.font = fontSelect.value || "Anton";
+    apply();
+  });
+
+  colors.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      colors.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+      state.color = btn.getAttribute("data-color") || "#12100e";
+      apply();
+    });
+  });
+
+  if (fontSearch && fontSelect) {
+    const applyFontFilter = () => {
+      const q = fontSearch.value.trim().toLowerCase();
+      let visible = 0;
+      for (const opt of fontSelect.querySelectorAll("option")) {
+        const text = opt.textContent.toLowerCase();
+        const fam = opt.value.toLowerCase();
+        const match = !q || text.includes(q) || fam.includes(q);
+        opt.hidden = !match;
+        if (match) visible++;
+      }
+      for (const group of fontSelect.querySelectorAll("optgroup")) {
+        const groupVisible = [...group.querySelectorAll("option")].some((o) => !o.hidden);
+        group.hidden = !groupVisible;
+      }
+      if (fontCount) fontCount.textContent = String(visible);
+      const current = fontSelect.selectedOptions[0];
+      if (current?.hidden) {
+        const firstVisible = fontSelect.querySelector("option:not([hidden])");
+        if (firstVisible) {
+          fontSelect.value = firstVisible.value;
+          state.font = fontSelect.value;
+          apply();
         }
-        if (loading) loading.remove();
-        const edm = new window.PFDesignMaker({
-          elemId: slot.id || "edm-embed",
-          nonce: data.nonce,
-          iframeClassName: "edm-frame",
-          debug: true,
-          onError: (err) => showFallback("Printful: " + (err || "widget error")),
-        });
-      });
-    })
-    .catch(() => showFallback());
+      }
+    };
+    fontSearch.addEventListener("input", applyFontFilter);
+    applyFontFilter();
+  }
+
+  let dragging = false, dragX = 0, dragY = 0;
+  if (stack) {
+    stack.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 && e.pointerType !== "touch") return;
+      dragging = true;
+      dragX = e.clientX - state.tx;
+      dragY = e.clientY - state.ty;
+      try { stack.setPointerCapture(e.pointerId); } catch {}
+      e.preventDefault();
+    });
+    stack.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      state.tx = Math.round(e.clientX - dragX);
+      state.ty = Math.round(e.clientY - dragY);
+      apply();
+    });
+    const stopDrag = (e) => {
+      if (!dragging) return;
+      dragging = false;
+      try { stack.releasePointerCapture(e.pointerId); } catch {}
+    };
+    stack.addEventListener("pointerup", stopDrag);
+    stack.addEventListener("pointercancel", stopDrag);
+  }
+
+  scaleSlider?.addEventListener("input", () => { state.scale = Number(scaleSlider.value) / 100; apply(); });
+  rotateSlider?.addEventListener("input", () => { state.rotate = Number(rotateSlider.value); apply(); });
+  resetBtn?.addEventListener("click", () => {
+    state.scale = 1; state.rotate = 0; state.tx = 0; state.ty = 0;
+    if (scaleSlider) scaleSlider.value = "100";
+    if (rotateSlider) rotateSlider.value = "0";
+    apply();
+  });
+
+  const firstColor = colors[0];
+  if (firstColor) {
+    colors.forEach((b) => b.setAttribute("aria-pressed", String(b === firstColor)));
+    state.color = firstColor.getAttribute("data-color") || "#12100e";
+  }
+  apply();
 }
 
 // ------------------------------------------------------------------ boot
 initSteps();
 initChrome();
-initEdm();
+initDesignMaker();
 initDesignPanel();
 initArtPanel();
 initPlacement();

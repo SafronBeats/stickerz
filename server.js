@@ -12,7 +12,6 @@ import { saveOrder, getOrder, addSubscriber, saveMessage } from "./lib/store.js"
 import { stripeEnabled, createCheckoutSession, verifyWebhook as verifyStripeWebhook } from "./lib/stripe.js";
 import { paypalEnabled, createOrder as createPaypalOrder, captureOrder } from "./lib/paypal.js";
 import { startMockup, pollMockup } from "./lib/mockup.js";
-import { getNonce, embedUrl } from "./lib/edm.js";
 import * as views from "./lib/views.js";
 
 // ------------------------------------------------------------------ env
@@ -148,12 +147,6 @@ async function handleApiMockup(req, res) {
 async function handleApiMockupPoll(res, taskKey) {
   const result = await pollMockup(taskKey);
   return json(res, 200, result);
-}
-
-async function handleApiEdmNonce(res) {
-  const result = await getNonce();
-  if (result.error) return json(res, 503, { error: result.error, status: result.status || 503 });
-  return json(res, 200, { nonce: result.nonce, expires_at: result.expires_at, embedUrl: embedUrl(result.nonce) });
 }
 
 async function handleApiCheckout(req, res) {
@@ -323,7 +316,6 @@ const server = createServer(async (req, res) => {
 
     if (path === "/api/mockup" && method === "POST") return handleApiMockup(req, res);
 
-    if (path === "/api/edm/nonce" && method === "GET") return handleApiEdmNonce(res);
 
     const mockupPoll = path.match(/^\/api\/mockup\/(gt-[0-9]+|[a-zA-Z0-9-]+)$/);
     if (mockupPoll && method === "GET") return handleApiMockupPoll(res, mockupPoll[1]);

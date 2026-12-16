@@ -142,12 +142,16 @@ try {
   ok("stage placement controls on apparel page", t2Apparel.text.includes("data-stage-controls") && t2Apparel.text.includes("data-stage-scale"), "controls missing");
   ok("honest apparel stage-size honest label", t2Apparel.text.includes("sizes S–2XL") || t2Apparel.text.includes("sizes S-2XL"), "apparel size label missing");
 
-  // design page: EDM slot + honest fallback (widget unavailable without scope)
+  // design page: the built-in design maker
   const design = await get("/design");
-  ok("design page renders EDM slot", design.text.includes("data-edm-slot"), "edm-slot missing");
-  ok("design page has honest fallback panel", design.text.includes("data-edm-fallback") && design.text.includes("data-design-panel"), "fallback panel missing");
-  const nonce = await get("/api/edm/nonce");
-  ok("api/edm/nonce responds", nonce.status === 200 || nonce.status === 503, `status ${nonce.status}`);
+  ok("design page renders the design maker", design.text.includes("data-dm-maker"), "dm-maker missing");
+  ok("design page renders the live stage with product photo", design.text.includes("data-dm-stage") && design.text.includes("data-dm-photo"), "dm-stage missing");
+  ok("design page renders the text badge", design.text.includes("data-dm-badge"), "dm-badge missing");
+  ok("design page renders art upload + key-out", design.text.includes("data-dm-image") && design.text.includes("data-dm-keyout"), "dm-artwork missing");
+  ok("design page renders effects", design.text.includes("data-dm-effects") && design.text.includes("data-dm-effect"), "dm-effects missing");
+  ok("design page renders font picker", design.text.includes("data-dm-font") && design.text.includes("data-dm-font-search"), "dm-font missing");
+  ok("design page renders color swatches", design.text.includes("data-dm-colors"), "dm-colors missing");
+  ok("design page keeps the start-your-run CTA", design.text.includes("/shop/die-cut-stickers"), "cta missing");
 
   process.exitCode = failures ? 1 : 0;
   console.log(failures ? `\n${failures} check(s) failed` : "\nAll checks passed");

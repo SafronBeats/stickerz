@@ -82,21 +82,27 @@ expire after ~72h, so the page falls back to the static photo if one dies.
 - `PUBLIC_URL` env var — where Printful fetches the stored art from (defaults to the live site).
 - Sticker pages: the uploaded design art overlays the static product photo at the selected size.
 
-## Printful Embedded Design Maker (design page)
+## Design maker (design page)
 
-The /design page now loads Printful's Embedded Design Maker as its primary
-experience. The server fetches a nonce from Printful's
-`POST /embedded-designer/nonces` route (`/api/edm/nonce`) and injects the
-white-label iframe into the page; without a valid nonce the built-in studio
-below stays visible with an honest note.
+The /design page is a built-in, Canva-style design studio — no external
+widget required. It previews your design live on the die-cut-stickers
+product photo:
 
-**Honest state**: EDM requires an enterprise access grant (https://www.printful.com/enterprise/embedded-design-maker)
-and a Printful token with the "Embedded Designer" extension — the current
-token lacks the `product_templates/write` scope, so the nonce call fails
-with 403 and the fallback panel renders. To enable the widget, submit the
-enterprise form and/or create a token with the Embedded Designer extension
-(optional `EDM_API_TOKEN` env var takes precedence). The exact EDM embed
-URL is best-effort and will be revisited once the enterprise access is granted.
+- **Live preview** — your uploaded art (or the brand text) shows on the
+  product above the fold; the text badge follows the selected font and color.
+- **Artwork** — upload PNG/JPEG/WebP/SVG (under 2.5 MB).
+- **Background keying** — canvas flood-fill from the image edges; works best
+  on plain solid backgrounds. The subject is kept transparent.
+- **Effects** — Shadow, Outline (uses the selected color), Glow, Soft blur.
+- **Text & fonts** — edit the text live; pick from the full font library
+  (search bar + live count); the badge follows the selection.
+- **Color** — six brand swatches applied to the badge (and the outline effect).
+- **Placement** — drag, size, rotate and reset, just like the product pages.
+- Stickers run 2″ × 2″ to 6″ × 6″ — the honest note under the stage says so.
+
+The home page keeps its quick builder; the sticker product pages keep their
+own design panel. The design page is the place to design the run before
+starting it.
 
 ## Live canvas placement (Tier 2)
 
