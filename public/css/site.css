@@ -871,6 +871,19 @@ input, select, textarea { font: inherit; color: inherit; }
   transition: transform 0.25s ease;
 }
 .product-stage.tilt img { transform: none; }
+.product-stage .stage-art {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 5;
+  max-width: 90%;
+  max-height: 90%;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 12px rgba(23, 18, 39, 0.35));
+  pointer-events: none;
+}
+.product-stage .stage-art[hidden] { display: none; }
 .product-stage .stage-tag {
   position: absolute;
   left: 0.8rem;
@@ -1547,6 +1560,18 @@ table.matrix { width: 100%; border-collapse: collapse; min-width: 430px; }
   .ship-options { grid-template-columns: 1fr; }
 }
 @media (max-width: 640px) { .type-grid { grid-template-columns: 1fr; } }
+/* ----------------------------- art panel (apparel) --------------------------------- */
+.art-upload { display: grid; gap: 0.55rem; }
+.art-drop { display: block; width: 100%; border: 2px dashed #d8d4f0; background: var(--paper-2); border-radius: 12px; padding: 1.1rem 0.9rem; text-align: center; cursor: pointer; transition: border-color 0.12s ease, background 0.12s ease; }
+.art-drop:hover, .art-drop:focus-within { border-color: var(--ink); background: #f3f2f8; }
+.art-drop input[type="file"] { position: absolute; opacity: 0; width: 1px; height: 1px; overflow: hidden; }
+.art-note { font-size: 0.82rem; font-weight: 650; color: var(--ink-soft); }
+.art-status { display: flex; align-items: center; gap: 0.5rem; font-size: 0.78rem; font-weight: 650; color: var(--ink-soft); }
+.art-spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #e9e5f2; border-top-color: var(--ink); animation: art-spin 0.8s linear infinite; flex-shrink: 0; }
+@keyframes art-spin { to { transform: rotate(360deg); } }
+.art-error { font-size: 0.78rem; font-weight: 650; color: #b3261e; margin: 0; }
+.art-error[hidden], .art-status[hidden], .art-note[hidden] { display: none; }
+
 /* ----------------------------- design page ----------------------------- */
 .design-page-wrap { max-width: 760px; margin: 2rem auto 0; }
 .design-page-wrap .opt-label h3 { font-family: "Anton", sans-serif; font-weight: 400; font-size: 1.2rem; }

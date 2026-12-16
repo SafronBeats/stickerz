@@ -11,6 +11,7 @@ import { quote, priceCart, money, newOrderId, applyPromo, publicProduct } from "
 import { saveOrder, getOrder, addSubscriber, saveMessage } from "./lib/store.js";
 import { stripeEnabled, createCheckoutSession, verifyWebhook as verifyStripeWebhook } from "./lib/stripe.js";
 import { paypalEnabled, createOrder as createPaypalOrder, captureOrder } from "./lib/paypal.js";
+import { startMockup, pollMockup } from "./lib/mockup.js";
 import * as views from "./lib/views.js";
 
 // ------------------------------------------------------------------ env
@@ -114,6 +115,40 @@ async function serveStatic(res, pathname) {
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 // ------------------------------------------------------------------ checkout
+const MOCKUP_MIME = { ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp" };
+
+async function serveMockupArt(res, id, ext) {
+  const safeId = String(id || "").replace(/[^a-z0-9-]/gi, "");
+  if (!safeId) return send(res, 400, "Bad id", "text/plain");
+  const file = join(ROOT, "data", "mockups", `${safeId}.${ext}`);
+  try {
+    const info = await stat(file);
+    if (!info.isFile()) throw new Error("not a file");
+    const body = await readFile(file);
+    send(res, 200, body, MOCKUP_MIME["." + ext] || "application/octet-stream", { "Cache-Control": "public, max-age=3600", "Content-Length": body.length });
+  } catch {
+    send(res, 404, "Not found", "text/plain");
+  }
+}
+
+async function handleApiMockup(req, res) {
+  let payload;
+  try {
+    payload = JSON.parse((await readBody(req, 8_000_000)).toString("utf8"));
+  } catch {
+    return json(res, 400, { error: "Invalid JSON body (or artwork over the size limit)." });
+  }
+  const result = await startMockup({ slug: String(payload.slug || ""), image: payload.image });
+  if (result.status === "ready" || result.status === "pending") return json(res, 200, result);
+  const code = result.status === "unsupported" || result.status === "invalid" ? 400 : 502;
+  return json(res, code, result);
+}
+
+async function handleApiMockupPoll(res, taskKey) {
+  const result = await pollMockup(taskKey);
+  return json(res, 200, result);
+}
+
 async function handleApiCheckout(req, res) {
   let payload;
   try {
@@ -272,6 +307,17 @@ const server = createServer(async (req, res) => {
       });
       return json(res, 200, { ok: true });
     }
+
+    if (path.startsWith("/files/mockup/") && method === "GET") {
+      const m = path.match(/^\/files\/mockup\/([a-z0-9-]+)\.(png|jpe?g|webp)$/i);
+      if (!m) return send(res, 404, "Not found", "text/plain");
+      return serveMockupArt(res, m[1], m[2].toLowerCase());
+    }
+
+    if (path === "/api/mockup" && method === "POST") return handleApiMockup(req, res);
+
+    const mockupPoll = path.match(/^\/api\/mockup\/(gt-[0-9]+|[a-zA-Z0-9-]+)$/);
+    if (mockupPoll && method === "GET") return handleApiMockupPoll(res, mockupPoll[1]);
 
     if (path === "/webhooks/stripe" && method === "POST") {
       const raw = await readBody(req);

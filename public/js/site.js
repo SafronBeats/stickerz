@@ -93,6 +93,32 @@ function initDesignPanel() {
   let image = null;
   let imageName = null;
 
+  // Sticker art: overlay the uploaded art on the static product photo at the
+  // selected size. Hidden when no art is set.
+  function updateStageArt() {
+    const stageArt = $("[data-stage-art]");
+    if (!stageArt) return;
+    const previewImg = $("[data-design-image-preview]");
+    const src = previewImg && !previewImg.hidden ? previewImg.getAttribute("src") : "";
+    if (!src) { stageArt.hidden = true; return; }
+    const dataEl = $("#product-data");
+    const page = $("[data-product-page]");
+    if (!dataEl || !page) { stageArt.hidden = true; return; }
+    let p;
+    try { p = JSON.parse(dataEl.textContent); } catch { stageArt.hidden = true; return; }
+    const pressed = $("[data-size-chips] .size-chip[aria-pressed=\"true\"]");
+    const key = pressed ? pressed.getAttribute("data-size") : p.sizes[0].key;
+    const size = (p.sizes || []).find((s) => s.key === key) || p.sizes[0];
+    const stage = $("[data-stage]");
+    const stageW = stage ? stage.getBoundingClientRect().width : 400;
+    const inches = Number(size && size.w) || 4;
+    const px = Math.min(Math.max(Math.round(stageW * (inches / 14)), 44), 240);
+    stageArt.hidden = false;
+    stageArt.setAttribute("src", src);
+    stageArt.style.width = px + "px";
+    stageArt.style.height = "auto";
+  }
+
   const state = () => ({
     text: (textInput?.value || "").trim().slice(0, 30),
     font: fontSelect?.value || "Anton",
@@ -112,6 +138,7 @@ function initDesignPanel() {
     imageWrap.hidden = !image;
     currentDesign = state();
     if (!text && !image) currentDesign = null; // empty panel means no custom design
+    updateStageArt();
   }
 
   textInput?.addEventListener("input", paint);
@@ -172,12 +199,20 @@ function initDesignPanel() {
     reader.readAsDataURL(file);
   });
 
+  // Re-size the stage art when the size chip changes. The paint() of the
+  // product page runs first (registered later), so defer by a tick.
+  $$("[data-size-chips] .size-chip").forEach((btn) => {
+    btn.addEventListener("click", () => setTimeout(() => updateStageArt(), 0));
+  });
+  window.updateStageArt = updateStageArt;
+
   // Apply the default swatch
   const first = colors[0];
   if (first) {
     panel.setAttribute("data-design-color", first.getAttribute("data-color"));
     paint();
   }
+  updateStageArt();
 }
 
 // ------------------------------------------------------------------ pricing mirror
@@ -801,10 +836,133 @@ function initSteps() {
   }));
 }
 
+// ------------------------------------------------------------------ art panel
+// Upload art on apparel pages — the mockup generator renders it onto a real
+// garment photo and the stage swaps to the result.
+function readFileAsDataUri(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error("read failed"));
+    reader.readAsDataURL(file);
+  });
+}
+
+function initArtPanel() {
+  const panel = $("[data-art-panel]");
+  if (!panel) return;
+  const page = $("[data-product-page]");
+  const slug = page ? page.getAttribute("data-slug") : "";
+  const input = $("[data-art-input]", panel);
+  const note = $("[data-art-note]", panel);
+  const statusBox = $("[data-art-status]", panel);
+  const statusText = $("[data-art-status-text]", panel);
+  const errorEl = $("[data-art-error]", panel);
+  const stage = $("[data-stage]");
+  const stageImg = $("[data-stage-img]");
+  const stageTag = $("[data-stage] .stage-tag");
+  if (!input || !slug) return;
+
+  const originalStageSrc = stageImg ? stageImg.getAttribute("src") : null;
+  let inFlight = false;
+
+  function showError(msg) {
+    if (statusBox) statusBox.hidden = true;
+    if (note) note.hidden = false;
+    if (errorEl) {
+      errorEl.hidden = false;
+      errorEl.textContent = msg;
+    }
+  }
+
+  function showStatus(msg) {
+    if (note) note.hidden = true;
+    if (errorEl) errorEl.hidden = true;
+    if (statusBox) statusBox.hidden = false;
+    if (statusText) statusText.textContent = msg;
+  }
+
+  function finish(url) {
+    inFlight = false;
+    if (statusBox) statusBox.hidden = true;
+    if (note) note.hidden = false;
+    if (errorEl) errorEl.hidden = true;
+    if (stageImg) {
+      stageImg.onerror = () => {
+        stageImg.onerror = null;
+        if (originalStageSrc) stageImg.setAttribute("src", originalStageSrc);
+        if (stageTag) stageTag.textContent = "Product mock-up";
+      };
+      stageImg.setAttribute("src", url);
+      if (stageTag) stageTag.textContent = "Your art · live mockup";
+    }
+  }
+
+  function fail(reason) {
+    inFlight = false;
+    showError(reason || "Mockup unavailable — the static photo stays.");
+  }
+
+  async function pollOnce(task) {
+    try {
+      const r = await fetch("/api/mockup/" + encodeURIComponent(task));
+      return await r.json();
+    } catch {
+      return null;
+    }
+  }
+
+  input.addEventListener("change", () => {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    if (inFlight) return;
+    if (file.size > 5 * 1024 * 1024) {
+      errorEl.hidden = false;
+      errorEl.textContent = "Image must be under 5 MB.";
+      input.value = "";
+      return;
+    }
+    const allowed = ["image/png", "image/jpeg", "image/webp"];
+    if (!allowed.includes(file.type)) {
+      errorEl.hidden = false;
+      errorEl.textContent = "Use a PNG or JPEG — the mockup generator does not support SVG.";
+      input.value = "";
+      return;
+    }
+    inFlight = true;
+    showStatus("Generating your mockup…");
+    readFileAsDataUri(file)
+      .then((dataUri) =>
+        fetch("/api/mockup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ slug, image: dataUri }),
+        })
+      )
+      .then((r) => r.json())
+      .then(async (data) => {
+        if (data.status === "ready" && data.mockupUrl) return finish(data.mockupUrl);
+        if (data.status === "pending" && data.task) {
+          for (let i = 0; i < 6; i++) {
+            await new Promise((r) => setTimeout(r, 10000));
+            const p = await pollOnce(data.task);
+            if (!p) continue;
+            if (p.status === "ready" && p.mockupUrl) return finish(p.mockupUrl);
+            if (p.status === "failed") return fail(p.reason || "Printful failed to generate the mockup.");
+          }
+          return fail("Still generating — the static photo stays. You can check back shortly.");
+        }
+        return fail(data.reason || "Mockup unavailable.");
+      })
+      .catch(() => fail("Could not generate the mockup — the static photo stays."));
+  });
+}
+
 // ------------------------------------------------------------------ boot
 initSteps();
 initChrome();
 initDesignPanel();
+initArtPanel();
 initProductPage();
 initBuilder();
 initCartPage();

@@ -100,6 +100,16 @@ try {
   ok("shop page links to canonical tees", (await get("/shop")).text.includes('href="/shop/tour-tees"'));
   ok("hoodies styles section", hoodies.includes("STYLES TO SEE"));
 
+  // art panel (apparel mockup generator)
+  const hoodiesArt = (await get("/shop/hoodies")).text;
+  ok("hoodies art panel", hoodiesArt.includes("data-art-panel") && hoodiesArt.includes("data-art-input") && hoodiesArt.includes("data-stage-art"));
+  const mugsArt = (await get("/shop/mugs")).text;
+  ok("mugs art panel", mugsArt.includes("data-art-panel") && mugsArt.includes("data-art-input"));
+  const stickerArt = (await get("/shop/die-cut-stickers")).text;
+  ok("sticker stage-art overlay", stickerArt.includes("data-stage-art"));
+  const badImage = await post("/api/mockup", { slug: "hoodies", image: "data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==" });
+  ok("api/mockup rejects non-PNG/JPEG/WebP input", badImage.status === 400 && badImage.text.includes("PNG"), "status " + badImage.status);
+
   // 404 handling
   const { status: nf } = await get("/shop/does-not-exist");
   ok("unknown product 404", nf === 404, `status ${nf}`);

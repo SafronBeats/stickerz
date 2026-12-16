@@ -100,6 +100,7 @@
         <div class="product-media">
           <div class="product-stage tilt" data-stage>
             <img src="../public/assets/mockups/tour-tees.jpg" alt="Tees with MAKEMERCH logo" data-stage-img />
+            <img class="stage-art" data-stage-art hidden alt="Your art on the product" />
             <span class="stage-tag">Product mock-up</span>
             <span class="stage-size">actual size: S</span>
           </div>
@@ -167,6 +168,19 @@
             </div>
           </div>
 
+          
+    <div class="opt-group" data-art-panel>
+      <div class="opt-label"><h3>4. Your art</h3><span class="opt-help" title="Drop your artwork — we render it on a real garment photo instantly. Printful's generator does the work.">Artwork</span></div>
+      <div class="art-upload">
+        <label class="art-drop">
+          <input type="file" data-art-input accept="image/png,image/jpeg,image/webp" />
+          <span class="art-note" data-art-note>Choose a PNG, JPEG or WebP, up to 5 MB</span>
+        </label>
+        <div class="art-status" data-art-status hidden><span class="art-spinner"></span><span data-art-status-text>Generating your mockup…</span></div>
+        <p class="art-error" data-art-error hidden></p>
+      </div>
+    </div>
+  
           
 
           <div class="buy-box">
