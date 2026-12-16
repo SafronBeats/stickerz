@@ -82,6 +82,26 @@ expire after ~72h, so the page falls back to the static photo if one dies.
 - `PUBLIC_URL` env var — where Printful fetches the stored art from (defaults to the live site).
 - Sticker pages: the uploaded design art overlays the static product photo at the selected size.
 
+## Live canvas placement (Tier 2)
+
+Every product page (stickers and apparel) shows the live art overlay with
+drag, scale, rotate and reset. The controls only appear once art is uploaded:
+
+- Drag the art to move it on the photo.
+- The Size slider scales the art (30–200%).
+- The Rotate slider rotates it (-180° to 180°).
+- Reset returns the art to centered/default.
+
+The honest size reference under the stage states what the selected size
+actually is — "Your sticker is 4″ × 4″ — a little bigger than a credit card"
+(2″ is smaller than a credit card, 3″ is about a credit card, 5″ is bigger,
+6″ is about a CD). Apparel pages say "sizes S–2XL" and the note honestly reads
+"Your art is printed on the garment".
+
+Stickers carry the whole-run story: the design panel says every sticker in the
+run prints this design, and changes to it update the whole run instantly —
+the cart line carries the current design to checkout.
+
 Shipping is free on every order, matching the promise printed on every product page.
 
 ## Notes

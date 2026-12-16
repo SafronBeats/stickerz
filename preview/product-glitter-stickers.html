@@ -104,6 +104,12 @@
             <span class="stage-tag">Product mock-up</span>
             <span class="stage-size">actual size: 2&quot; × 2&quot;</span>
           </div>
+          <div class="stage-controls" data-stage-controls hidden>
+            <label class="stage-ctrl"><span>Size</span><input type="range" min="30" max="200" value="100" data-stage-scale aria-label="Preview size" /></label>
+            <label class="stage-ctrl"><span>Rotate</span><input type="range" min="-180" max="180" value="0" data-stage-rotate aria-label="Preview rotation" /></label>
+            <button type="button" class="btn btn-paper btn-sm" data-stage-reset>Reset</button>
+          </div>
+          <p class="stage-note" data-stage-note hidden></p>
           <div class="thumbs" role="group" aria-label="Artwork examples">
             <button class="thumb" data-thumb="/assets/stickers/crown.svg" aria-pressed="true" aria-label="Design 1"><img src="../public/assets/stickers/crown.svg" alt="" /></button><button class="thumb" data-thumb="/assets/stickers/woofer.svg" aria-pressed="false" aria-label="Design 2"><img src="../public/assets/stickers/woofer.svg" alt="" /></button><button class="thumb" data-thumb="/assets/stickers/chain.svg" aria-pressed="false" aria-label="Design 3"><img src="../public/assets/stickers/chain.svg" alt="" /></button>
           </div>
@@ -205,6 +211,7 @@
           <input type="file" id="design-image" data-design-image accept="image/png,image/jpeg,image/webp,image/svg+xml" />
           <span class="design-note">PNG or SVG under 1.5 MB. Leave empty to print text only.</span>
         </div>
+      <p class="design-run-note" data-run-note>Every sticker in this run prints this design — change it and the whole run updates.</p>
       </div>
     </div>
   

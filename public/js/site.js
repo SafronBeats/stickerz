@@ -93,30 +93,63 @@ function initDesignPanel() {
   let image = null;
   let imageName = null;
 
+  function stageControls() {
+    return {
+      controls: $("[data-stage-controls]"),
+      note: $("[data-stage-note]"),
+    };
+  }
+
+  // Honest size reference per inch. Only defensible comparisons — no invented
+  // measurements.
+  function stickerCompare(inches) {
+    const n = Math.round(inches);
+    if (n <= 2) return "smaller than a credit card";
+    if (n === 3) return "about the size of a credit card";
+    if (n === 4) return "a little bigger than a credit card";
+    if (n === 5) return "bigger than a credit card";
+    return "about the size of a CD";
+  }
+
   // Sticker art: overlay the uploaded art on the static product photo at the
-  // selected size. Hidden when no art is set.
+  // selected size. Hidden when no art is set. Also updates the honest size
+  // reference and shows the placement controls.
   function updateStageArt() {
     const stageArt = $("[data-stage-art]");
     if (!stageArt) return;
+    const { controls, note } = stageControls();
     const previewImg = $("[data-design-image-preview]");
     const src = previewImg && !previewImg.hidden ? previewImg.getAttribute("src") : "";
-    if (!src) { stageArt.hidden = true; return; }
+    if (!src) {
+      stageArt.hidden = true;
+      if (controls) controls.hidden = true;
+      if (note) note.hidden = true;
+      return;
+    }
     const dataEl = $("#product-data");
     const page = $("[data-product-page]");
-    if (!dataEl || !page) { stageArt.hidden = true; return; }
-    let p;
-    try { p = JSON.parse(dataEl.textContent); } catch { stageArt.hidden = true; return; }
-    const pressed = $("[data-size-chips] .size-chip[aria-pressed=\"true\"]");
-    const key = pressed ? pressed.getAttribute("data-size") : p.sizes[0].key;
-    const size = (p.sizes || []).find((s) => s.key === key) || p.sizes[0];
+    let p = null;
+    try { if (dataEl) p = JSON.parse(dataEl.textContent); } catch { p = null; }
+    const pressed = page ? $("[data-size-chips] .size-chip[aria-pressed=\"true\"]") : null;
+    const key = pressed ? pressed.getAttribute("data-size") : (p ? p.sizes[0].key : null);
+    const size = p ? (p.sizes || []).find((s) => s.key === key) : null;
     const stage = $("[data-stage]");
     const stageW = stage ? stage.getBoundingClientRect().width : 400;
-    const inches = Number(size && size.w) || 4;
+    const inches = size ? (Number(size.w) || 4) : 4;
     const px = Math.min(Math.max(Math.round(stageW * (inches / 14)), 44), 240);
     stageArt.hidden = false;
     stageArt.setAttribute("src", src);
     stageArt.style.width = px + "px";
     stageArt.style.height = "auto";
+    if (controls) controls.hidden = false;
+    if (note) {
+      note.hidden = false;
+      if (size && size.label) {
+        note.textContent = "Your sticker is " + size.label + " — " + stickerCompare(inches) + ".";
+      } else {
+        note.textContent = "Your sticker is about " + inches + "″ — " + stickerCompare(inches) + ".";
+      }
+    }
   }
 
   const state = () => ({
@@ -836,6 +869,60 @@ function initSteps() {
   }));
 }
 
+// ------------------------------------------------------------------ placement
+// Drag, scale and rotate the stage art. The controls only show while art is live.
+function initPlacement() {
+  const stageArt = $("[data-stage-art]");
+  if (!stageArt) return;
+  const controls = $("[data-stage-controls]");
+  const scaleInput = $("[data-stage-scale]");
+  const rotateInput = $("[data-stage-rotate]");
+  const resetBtn = $("[data-stage-reset]");
+
+  let tx = 0, ty = 0, scale = 1, rotate = 0;
+
+  function apply() {
+    stageArt.style.transform =
+      "translate(calc(-50% + " + tx + "px), calc(-50% + " + ty + "px)) rotate(" + rotate + "deg) scale(" + scale + ")";
+  }
+
+  if (scaleInput) {
+    scaleInput.addEventListener("input", () => { scale = Number(scaleInput.value) / 100; apply(); });
+  }
+  if (rotateInput) {
+    rotateInput.addEventListener("input", () => { rotate = Number(rotateInput.value); apply(); });
+  }
+  if (resetBtn) {
+    resetBtn.addEventListener("click", () => {
+      tx = 0; ty = 0; scale = 1; rotate = 0;
+      if (scaleInput) scaleInput.value = "100";
+      if (rotateInput) rotateInput.value = "0";
+      apply();
+    });
+  }
+
+  // Drag to move — pointer capture keeps the drag alive off-element.
+  let dragging = false, startX = 0, startY = 0, baseTx = 0, baseTy = 0;
+  stageArt.addEventListener("pointerdown", (e) => {
+    dragging = true;
+    stageArt.setPointerCapture?.(e.pointerId);
+    startX = e.clientX;
+    startY = e.clientY;
+    baseTx = tx;
+    baseTy = ty;
+    e.preventDefault();
+  });
+  stageArt.addEventListener("pointermove", (e) => {
+    if (!dragging) return;
+    tx = baseTx + (e.clientX - startX);
+    ty = baseTy + (e.clientY - startY);
+    apply();
+  });
+  const end = () => { dragging = false; };
+  stageArt.addEventListener("pointerup", end);
+  stageArt.addEventListener("pointercancel", end);
+}
+
 // ------------------------------------------------------------------ art panel
 // Upload art on apparel pages — the mockup generator renders it onto a real
 // garment photo and the stage swaps to the result.
@@ -884,6 +971,7 @@ function initArtPanel() {
 
   function finish(url) {
     inFlight = false;
+    hideApparelArt();
     if (statusBox) statusBox.hidden = true;
     if (note) note.hidden = false;
     if (errorEl) errorEl.hidden = true;
@@ -896,6 +984,33 @@ function initArtPanel() {
       stageImg.setAttribute("src", url);
       if (stageTag) stageTag.textContent = "Your art · live mockup";
     }
+  }
+
+  function showApparelArt(dataUri) {
+    const stageArt = $("[data-stage-art]");
+    if (!stageArt) return;
+    const stage = $("[data-stage]");
+    const stageW = stage ? stage.getBoundingClientRect().width : 400;
+    stageArt.setAttribute("src", dataUri);
+    stageArt.style.width = Math.round(stageW * 0.42) + "px";
+    stageArt.style.height = "auto";
+    stageArt.hidden = false;
+    const controls = $("[data-stage-controls]");
+    if (controls) controls.hidden = false;
+    const note = $("[data-stage-note]");
+    if (note) {
+      note.hidden = false;
+      note.textContent = "Your art is printed on the garment — drag, scale or rotate it to place it.";
+    }
+  }
+
+  function hideApparelArt() {
+    const stageArt = $("[data-stage-art]");
+    if (stageArt) stageArt.hidden = true;
+    const controls = $("[data-stage-controls]");
+    if (controls) controls.hidden = true;
+    const note = $("[data-stage-note]");
+    if (note) note.hidden = true;
   }
 
   function fail(reason) {
@@ -932,13 +1047,14 @@ function initArtPanel() {
     inFlight = true;
     showStatus("Generating your mockup…");
     readFileAsDataUri(file)
-      .then((dataUri) =>
-        fetch("/api/mockup", {
+      .then((dataUri) => {
+        showApparelArt(dataUri);
+        return fetch("/api/mockup", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ slug, image: dataUri }),
-        })
-      )
+        });
+      })
       .then((r) => r.json())
       .then(async (data) => {
         if (data.status === "ready" && data.mockupUrl) return finish(data.mockupUrl);
@@ -963,6 +1079,7 @@ initSteps();
 initChrome();
 initDesignPanel();
 initArtPanel();
+initPlacement();
 initProductPage();
 initBuilder();
 initCartPage();

@@ -132,6 +132,16 @@ try {
   const news = await post("/api/newsletter", { email: "not-an-email" });
   ok("newsletter rejects bad email", news.status === 400, `status ${news.status}`);
 
+  // Tier 2: stage placement markup + honest size note on product pages
+  const t2Sticker = await get("/shop/die-cut-stickers");
+  ok("stage placement controls on sticker page", t2Sticker.text.includes("data-stage-controls") && t2Sticker.text.includes("data-stage-scale") && t2Sticker.text.includes("data-stage-rotate") && t2Sticker.text.includes("data-stage-reset"), "controls missing");
+  ok("whole-run note on sticker page", t2Sticker.text.includes("data-run-note") && t2Sticker.text.includes("Every sticker in this run"), "run-note missing");
+  ok("honest actual-size label on sticker page", /actual size: /.test(t2Sticker.text), "size label missing");
+
+  const t2Apparel = await get("/shop/hoodies");
+  ok("stage placement controls on apparel page", t2Apparel.text.includes("data-stage-controls") && t2Apparel.text.includes("data-stage-scale"), "controls missing");
+  ok("honest apparel stage-size honest label", t2Apparel.text.includes("sizes S–2XL") || t2Apparel.text.includes("sizes S-2XL"), "apparel size label missing");
+
   process.exitCode = failures ? 1 : 0;
   console.log(failures ? `\n${failures} check(s) failed` : "\nAll checks passed");
 } catch (err) {

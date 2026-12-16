@@ -881,8 +881,12 @@ input, select, textarea { font: inherit; color: inherit; }
   max-height: 90%;
   object-fit: contain;
   filter: drop-shadow(0 6px 12px rgba(23, 18, 39, 0.35));
-  pointer-events: none;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
 }
+.product-stage .stage-art:active { cursor: grabbing; }
 .product-stage .stage-art[hidden] { display: none; }
 .product-stage .stage-tag {
   position: absolute;
@@ -1315,6 +1319,7 @@ table.matrix { width: 100%; border-collapse: collapse; min-width: 430px; }
 }
 .design-color[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--paper-2), 0 0 0 5px var(--ink); }
 .design-note { font-size: 0.68rem; color: var(--ink-soft); }
+.design-run-note { font-size: 0.78rem; font-weight: 700; color: var(--ink); background: rgba(200, 240, 75, 0.25); border: 1px solid #d8d4f0; border-radius: 10px; padding: 0.55rem 0.7rem; margin: 0.35rem 0 0; line-height: 1.45; text-align: center; }
 .design-chip { display: inline-flex; align-items: center; gap: 0.4rem; border: 1px solid #e9e5f2; background: var(--acid); padding: 0.2rem 0.45rem; font-size: 0.66rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; }
 .design-chip img { width: 26px; height: 26px; object-fit: contain; background: #fff; border: 1px solid var(--ink); }
 @media (max-width: 640px) {
@@ -1560,6 +1565,13 @@ table.matrix { width: 100%; border-collapse: collapse; min-width: 430px; }
   .ship-options { grid-template-columns: 1fr; }
 }
 @media (max-width: 640px) { .type-grid { grid-template-columns: 1fr; } }
+/* ----------------------------- stage placement --------------------------------------- */
+.stage-controls { display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap; margin-top: 0.55rem; }
+.stage-ctrl { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); }
+.stage-ctrl input[type="range"] { width: 104px; accent-color: var(--ink); cursor: pointer; }
+.stage-note { font-size: 0.78rem; font-weight: 650; color: var(--ink-soft); margin: 0.5rem 0 0; }
+.stage-controls[hidden], .stage-note[hidden] { display: none; }
+
 /* ----------------------------- art panel (apparel) --------------------------------- */
 .art-upload { display: grid; gap: 0.55rem; }
 .art-drop { display: block; width: 100%; border: 2px dashed #d8d4f0; background: var(--paper-2); border-radius: 12px; padding: 1.1rem 0.9rem; text-align: center; cursor: pointer; transition: border-color 0.12s ease, background 0.12s ease; }

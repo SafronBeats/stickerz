@@ -104,6 +104,12 @@
             <span class="stage-tag">Product mock-up</span>
             <span class="stage-size">actual size: One size</span>
           </div>
+          <div class="stage-controls" data-stage-controls hidden>
+            <label class="stage-ctrl"><span>Size</span><input type="range" min="30" max="200" value="100" data-stage-scale aria-label="Preview size" /></label>
+            <label class="stage-ctrl"><span>Rotate</span><input type="range" min="-180" max="180" value="0" data-stage-rotate aria-label="Preview rotation" /></label>
+            <button type="button" class="btn btn-paper btn-sm" data-stage-reset>Reset</button>
+          </div>
+          <p class="stage-note" data-stage-note hidden></p>
           <div class="thumbs" role="group" aria-label="Artwork examples">
             <button class="thumb" data-thumb="/assets/stickers/adapter.svg" aria-pressed="true" aria-label="Design 1"><img src="../public/assets/stickers/adapter.svg" alt="" /></button><button class="thumb" data-thumb="/assets/stickers/fresh.svg" aria-pressed="false" aria-label="Design 2"><img src="../public/assets/stickers/fresh.svg" alt="" /></button><button class="thumb" data-thumb="/assets/stickers/mic.svg" aria-pressed="false" aria-label="Design 3"><img src="../public/assets/stickers/mic.svg" alt="" /></button>
           </div>
