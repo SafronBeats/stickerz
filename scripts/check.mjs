@@ -151,6 +151,9 @@ try {
   ok("design page renders effects", design.text.includes("data-dm-effects") && design.text.includes("data-dm-effect"), "dm-effects missing");
   ok("design page renders font picker", design.text.includes("data-dm-font") && design.text.includes("data-dm-font-search"), "dm-font missing");
   ok("design page renders color swatches", design.text.includes("data-dm-colors"), "dm-colors missing");
+  ok("design page has grid + clean stage toggles", design.text.includes("data-dm-grid-toggle") && design.text.includes("data-dm-clean-toggle"), "dm-toolbar missing");
+  ok("design page renders grid overlay SVG", design.text.includes("data-dm-grid"), "dm-grid missing");
+  ok("design page renders remove artwork button", design.text.includes("data-dm-remove"), "dm-remove missing");
   ok("design page keeps the start-your-run CTA", design.text.includes("/shop/die-cut-stickers"), "cta missing");
 
   process.exitCode = failures ? 1 : 0;

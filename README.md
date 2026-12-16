@@ -97,6 +97,8 @@ product photo:
 - **Text & fonts** — edit the text live; pick from the full font library
   (search bar + live count); the badge follows the selection.
 - **Color** — six brand swatches applied to the badge (and the outline effect).
+- **Grid & clean stage** — a Canva-style toolbar above the stage: toggle rule-of-thirds + center-cross guides, or hide the baked-in MAKEMERCH mock-up photo so only your design shows.
+- **Remove artwork** — the Remove button under Artwork, or the Delete key (ignored while typing), clears your image.
 - **Placement** — drag, size, rotate and reset, just like the product pages.
 - Stickers run 2″ × 2″ to 6″ × 6″ — the honest note under the stage says so.
 

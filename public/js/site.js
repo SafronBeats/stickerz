@@ -1088,6 +1088,10 @@ function initDesignMaker() {
   const controls = $("[data-dm-controls]");
   const status = $("[data-dm-status]");
   const imageInput = $("[data-dm-image]");
+  const gridToggle = $("[data-dm-grid-toggle]");
+  const cleanToggle = $("[data-dm-clean-toggle]");
+  const grid = $("[data-dm-grid]");
+  const removeBtn = $("[data-dm-remove]");
   const keyoutBtn = $("[data-dm-keyout]");
   const textInput = $("[data-dm-text]");
   const fontSelect = $("[data-dm-font]");
@@ -1152,6 +1156,7 @@ function initDesignMaker() {
     state.keyout = false;
     art.src = src;
     art.hidden = false;
+    if (removeBtn) removeBtn.hidden = false;
     if (keyoutBtn) {
       keyoutBtn.disabled = false;
       keyoutBtn.setAttribute("aria-pressed", "false");
@@ -1232,6 +1237,46 @@ function initDesignMaker() {
     ctx.putImageData(imageData, 0, 0);
     return canvas.toDataURL("image/png");
   }
+
+  // Remove the uploaded artwork (button or Delete key).
+  function removeImage() {
+    if (!state.image) return;
+    state.image = null;
+    state.keyed = null;
+    state.keyout = false;
+    art.hidden = true;
+    art.removeAttribute("src");
+    if (removeBtn) removeBtn.hidden = true;
+    if (keyoutBtn) {
+      keyoutBtn.disabled = true;
+      keyoutBtn.setAttribute("aria-pressed", "false");
+      keyoutBtn.textContent = "Remove background";
+    }
+    state.tx = 0; state.ty = 0; state.scale = 1; state.rotate = 0;
+    if (scaleSlider) scaleSlider.value = "100";
+    if (rotateSlider) rotateSlider.value = "0";
+    apply();
+    statusShow("Artwork removed — add your image above to begin.");
+  }
+  removeBtn?.addEventListener("click", removeImage);
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Delete") return;
+    const t = e.target;
+    if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+    removeImage();
+  });
+
+  // Grid + clean stage toggles.
+  gridToggle?.addEventListener("click", () => {
+    const on = gridToggle.getAttribute("aria-pressed") !== "true";
+    gridToggle.setAttribute("aria-pressed", String(on));
+    if (grid) grid.hidden = !on;
+  });
+  cleanToggle?.addEventListener("click", () => {
+    const on = cleanToggle.getAttribute("aria-pressed") !== "true";
+    cleanToggle.setAttribute("aria-pressed", String(on));
+    if (stage) stage.classList.toggle("dm-clean", on);
+  });
 
   keyoutBtn?.addEventListener("click", async () => {
     if (!state.image) return;

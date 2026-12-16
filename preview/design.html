@@ -97,8 +97,20 @@
       <div class="page-head"><span class="tag">1 minute</span><h1>MAKE IT <span style="color:var(--purple)">YOURS.</span></h1><p>Upload your art, key out the background, pick a font, color and effects — preview it on the product. Every sticker in your run prints this design.</p></div>
       <div class="dm-maker" data-dm-maker>
         <div class="dm-media">
+          <div class="dm-toolbar" data-dm-toolbar>
+            <button type="button" class="dm-toggle" data-dm-grid-toggle aria-pressed="false">Grid</button>
+            <button type="button" class="dm-toggle" data-dm-clean-toggle aria-pressed="false">Clean stage</button>
+          </div>
           <div class="dm-stage" data-dm-stage>
             <img class="dm-photo" src="../public/assets/mockups/die-cut-stickers.jpg" alt="Die cut stickers with your design" data-dm-photo fetchpriority="high" width="1024" height="1024" />
+            <svg class="dm-grid" data-dm-grid viewBox="0 0 100 100" preserveAspectRatio="none" hidden aria-hidden="true">
+              <line x1="33.33" y1="0" x2="33.33" y2="100" />
+              <line x1="66.67" y1="0" x2="66.67" y2="100" />
+              <line x1="0" y1="33.33" x2="100" y2="33.33" />
+              <line x1="0" y1="66.67" x2="100" y2="66.67" />
+              <line class="dm-grid-center" x1="50" y1="0" x2="50" y2="100" />
+              <line class="dm-grid-center" x1="0" y1="50" x2="100" y2="50" />
+            </svg>
             <div class="dm-stack" data-dm-stack>
               <img class="dm-art" data-dm-art hidden alt="Your art on the product" />
               <span class="dm-badge" data-dm-badge hidden><span data-dm-badge-text>MAKEMERCH</span></span>
@@ -116,6 +128,7 @@
             <h3 class="dm-tool-title">1 · Artwork</h3>
             <input type="file" data-dm-image accept="image/png,image/jpeg,image/webp,image/svg+xml" aria-label="Upload your artwork" />
             <button type="button" class="dm-keyout" data-dm-keyout aria-pressed="false" disabled>Remove background</button>
+            <button type="button" class="dm-remove" data-dm-remove hidden>Remove artwork</button>
             <p class="dm-help" data-dm-status>Background keying works best on images with plain solid backgrounds.</p>
           </section>
           <section class="dm-tool">
