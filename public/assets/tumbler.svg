@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" role="img" aria-label="Stainless tumbler">
+  <rect width="480" height="360" fill="#f6f7f5"/>
+  <g fill="none" stroke="#1d2b4a" stroke-width="3" opacity="0.55">
+    <path d="M195 105 L285 105 L295 245 L185 245 Z"/>
+    <path d="M195 105 L285 105"/>
+    <rect x="200" y="80" width="80" height="25" rx="6"/>
+  </g>
+  <path d="M200 140 L280 140 L280 185 L200 185 Z" fill="#e8590c" opacity="0.85"/>
+  <text x="240" y="325" font-family="Helvetica Neue, Arial, sans-serif" font-size="17" font-weight="700" fill="#1d2b4a" text-anchor="middle" letter-spacing="2">MAKEMERCH</text>
+</svg>

@@ -375,6 +375,23 @@
       }
       const artName = $("[data-studio-art-name]", studio);
       if (artName) artName.textContent = state.artName || "";
+      // show entered text on the mockup
+      let textOverlay = $("[data-studio-text-overlay]", studio);
+      if (!textOverlay && mockupImg) {
+        textOverlay = document.createElement("div");
+        textOverlay.className = "studio-stage-text";
+        textOverlay.dataset.studioTextOverlay = "";
+        textOverlay.setAttribute("aria-hidden", "true");
+        mockupImg.insertAdjacentElement("afterend", textOverlay);
+      }
+      if (textOverlay) {
+        if (state.text) {
+          textOverlay.textContent = state.text.toUpperCase();
+          textOverlay.hidden = false;
+        } else {
+          textOverlay.hidden = true;
+        }
+      }
     }
 
     function renderPanel() {

@@ -456,6 +456,8 @@ button { font-family: inherit; cursor: pointer; }
 
 /* gallery extras */
 .studio-stage-art { position: absolute; bottom: 12px; left: 12px; max-width: 44%; max-height: 44%; object-fit: contain; background: rgba(255,255,255,.85); padding: 8px; border-radius: 10px; box-shadow: 0 8px 22px rgba(0,0,0,.16); }
+.studio-stage-text { position: absolute; inset: 0; display: grid; place-items: center; z-index: 2; pointer-events: none; text-align: center; padding: 0 1.5rem; font-family: var(--font-display); font-weight: 800; text-transform: uppercase; letter-spacing: .05em; line-height: 1.15; color: var(--navy); font-size: clamp(1.2rem, 3.2vw, 2rem); text-shadow: 0 1px 0 rgba(255,255,255,.5); }
+.studio-stage-text[hidden] { display: none; }
 .studio-art-name { font-size: .76rem; color: var(--ink-soft); margin: .35rem 0 0; letter-spacing: .02em; }
 .cart-line-right { text-align: right; display: grid; gap: .4rem; justify-items: end; }
 .product-features li { padding-left: 1.4rem; position: relative; }

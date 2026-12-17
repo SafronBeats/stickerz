@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" role="img" aria-label="Custom tote bag">
+  <rect width="480" height="360" fill="#f6f7f5"/>
+  <g fill="none" stroke="#1d2b4a" stroke-width="3" opacity="0.55">
+    <path d="M170 150 Q170 90 240 90 Q310 90 310 150"/>
+    <path d="M145 150 L335 150 L335 265 Q335 280 320 280 L160 280 Q145 280 145 265 Z"/>
+  </g>
+  <path d="M185 175 L295 175 L295 235 L185 235 Z" fill="#e8590c" opacity="0.85"/>
+  <text x="240" y="325" font-family="Helvetica Neue, Arial, sans-serif" font-size="17" font-weight="700" fill="#1d2b4a" text-anchor="middle" letter-spacing="2">MAKEMERCH</text>
+</svg>
