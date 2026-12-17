@@ -260,18 +260,41 @@ async function apiWebhook(req, res) {
   let body = "";
   for await (const chunk of req) body += chunk;
 
-  if (secret && sig && await verifyWebhook(body, sig, secret)) {
-    try {
-      const event = JSON.parse(body);
+  if (!secret) {
+    // Webhook endpoint is live but not configured — reject so Stripe retries.
+    res.writeHead(400);
+    res.end("webhook secret not configured");
+    return;
+  }
+  if (!sig || !(await verifyWebhook(body, sig, secret))) {
+    res.writeHead(400);
+    res.end("signature mismatch");
+    return;
+  }
+
+  try {
+    const event = JSON.parse(body);
+    if (event.type === "checkout.session.completed") {
+      const session = event.data?.object;
+      const orderId = session?.metadata?.order_id;
+      if (orderId) {
+        const updated = store.updateOrder(orderId, { status: "paid", stripeSessionId: session?.id || null });
+        console.log("Stripe webhook: marked order paid", orderId, updated ? "OK" : "NOT FOUND");
+      } else {
+        console.log("Stripe webhook: checkout session completed but no order_id in metadata");
+      }
+    } else {
       console.log("Stripe webhook received:", event.type);
-      // TODO: mark order paid and send notification.
-    } catch {}
+    }
+  } catch (err) {
+    console.error("Webhook parse error:", err);
     res.writeHead(200);
     res.end("ok");
     return;
   }
-  res.writeHead(400);
-  res.end("signature mismatch");
+
+  res.writeHead(200);
+  res.end("ok");
 }
 
 server.listen(PORT, () => {
