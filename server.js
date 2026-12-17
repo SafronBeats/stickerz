@@ -274,14 +274,14 @@ async function apiWebhook(req, res) {
 
   try {
     const event = JSON.parse(body);
-    if (event.type === "checkout.session.completed") {
+    if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
       const session = event.data?.object;
       const orderId = session?.metadata?.order_id;
       if (orderId) {
         const updated = store.updateOrder(orderId, { status: "paid", stripeSessionId: session?.id || null });
-        console.log("Stripe webhook: marked order paid", orderId, updated ? "OK" : "NOT FOUND");
+        console.log(`Stripe webhook: marked order paid (${event.type})`, orderId, updated ? "OK" : "NOT FOUND");
       } else {
-        console.log("Stripe webhook: checkout session completed but no order_id in metadata");
+        console.log(`Stripe webhook: ${event.type} but no order_id in metadata`);
       }
     } else {
       console.log("Stripe webhook received:", event.type);
