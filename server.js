@@ -7,6 +7,24 @@ import { store, orderId } from "./lib/store.js";
 import { products, getProduct } from "./lib/catalog.js";
 import { stripeEnabled, createCheckoutSession, verifyWebhook } from "./lib/stripe.js";
 
+// Load .env (zero-dep, no override of existing process.env).
+function loadEnv() {
+  try {
+    const raw = readFileSync(".env", "utf8");
+    for (const line of raw.split(/\r?\n/)) {
+      const t = line.trim();
+      if (!t || t.startsWith("#")) continue;
+      const i = t.indexOf("=");
+      if (i < 1) continue;
+      const k = t.slice(0, i).trim();
+      let v = t.slice(i + 1).trim();
+      if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) v = v.slice(1, -1);
+      if (!process.env[k]) process.env[k] = v;
+    }
+  } catch {}
+}
+loadEnv();
+
 const PORT = Number(process.env.PORT || 4330);
 const PUBLIC = resolve("public");
 const BASE_URL = process.env.BASE_URL || "https://makemerch.ca";
