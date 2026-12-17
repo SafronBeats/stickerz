@@ -4,8 +4,9 @@ import { readFileSync, existsSync, statSync } from "node:fs";
 import { join, extname, resolve, normalize } from "node:path";
 import { views, render, home, shop, product, studio, cart, checkout, order, help, contact, track, notFound } from "./lib/views.js";
 import { store, orderId } from "./lib/store.js";
-import { products, getProduct, setPrintifyProducts } from "./lib/catalog.js";
+import { products, getProduct, setRealProducts, findDuplicates } from "./lib/catalog.js";
 import { getPrintifyCatalog } from "./lib/printify.js";
+import { getPrintfulCatalog } from "./lib/printful.js";
 import { stripeEnabled, createCheckoutSession, verifyWebhook } from "./lib/stripe.js";
 
 // Load .env (zero-dep, no override of existing process.env).
@@ -307,21 +308,46 @@ async function apiWebhook(req, res) {
   res.end("ok");
 }
 
-// Load the real Printify products before listening — falls back to the
-// hand-authored catalog if the token is missing or the API fails.
+// Load the real Printful + Printify catalogs before listening. Falls back to
+// the hand-authored catalog if the tokens are missing or the APIs fail.
 (async () => {
+  let printify = [], printful = [], printifyError = null, printfulError = null;
   try {
-    const real = await getPrintifyCatalog();
-    if (real.length > 0) {
-      const swapped = setPrintifyProducts(real);
-      console.log(`Printify: loaded ${real.length} real products from shop 29933879`);
-      if (!swapped) console.log("Printify: setPrintifyProducts returned false (catalog unchanged)");
-    } else {
-      console.log("Printify: no products loaded — keeping hand-authored catalog");
-    }
+    printify = await getPrintifyCatalog();
+    if (!printify.length && !process.env.PRINTIFY_API_TOKEN) printifyError = "PRINTIFY_API_TOKEN missing";
   } catch (err) {
-    console.error("Printify: startup fetch failed — keeping hand-authored catalog:", err?.message || err);
+    printifyError = err?.message || String(err);
   }
+  try {
+    printful = await getPrintfulCatalog();
+    if (!printful.length && !process.env.PRINTFUL_API_TOKEN) printfulError = "PRINTFUL_API_TOKEN missing";
+  } catch (err) {
+    printfulError = err?.message || String(err);
+  }
+
+  const combined = [...printify, ...printful];
+  const swapped = setRealProducts({ printify, printful });
+  const duplicates = findDuplicates(combined);
+
+  // Verification report — printed to the server log at startup.
+  console.log("\n=== Inventory sync report ===");
+  console.log(`Printify:  ${printify.length} products loaded`);
+  if (printifyError && !printify.length) console.log(`  (error: ${printifyError})`);
+  console.log(`Printful:  ${printful.length} products loaded`);
+  if (printfulError && !printful.length) console.log(`  (error: ${printfulError})`);
+  console.log(`Total real: ${combined.length} | catalog size: ${products.length} | hand-authored fallbacks kept: ${products.filter((p) => !p.printifyId && !p.printfulId).length}`);
+  if (duplicates.length) {
+    console.log(`Duplicates flagged for manual review: ${duplicates.length}`);
+    for (const d of duplicates) console.log(`  - "${d.name}": ${d.products.map((p) => `${p.supplier}:${p.name}`).join(" | ")}`);
+  } else {
+    console.log("Duplicates flagged: none");
+  }
+  console.log("============================\n");
+
+  if (!swapped) {
+    console.log("Both providers returned 0 products — keeping hand-authored catalog");
+  }
+
   server.listen(PORT, () => {
     console.log(`MakeMerch running on http://localhost:${PORT}`);
   });
