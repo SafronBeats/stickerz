@@ -8,6 +8,8 @@ const checks = [
   ["GET /", "/", 200],
   ["GET /shop", "/shop", 200],
   ["GET /shop?category=apparel", "/shop?category=apparel", 200],
+  ["GET /shop?category=stickers", "/shop?category=stickers", 200],
+  ["GET /shop?category=other", "/shop?category=other", 200],
   ["GET /design", "/design", 200],
   ["GET /cart", "/cart", 200],
   ["GET /checkout", "/checkout", 200],
