@@ -112,8 +112,6 @@ button { font-family: inherit; cursor: pointer; }
 .hero-tile-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .5s ease; }
 .hm-tile:hover .hero-tile-img { transform: scale(1.05); }
 .hm-tag { position: absolute; top: .75rem; left: .75rem; background: rgba(29,43,74,.9); color: #fff; font-size: .66rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; padding: .32rem .6rem; border-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
-.mock-logo { position: absolute; bottom: .75rem; left: .75rem; display: inline-flex; align-items: center; background: #fff; border-radius: 9px; padding: .28rem .45rem; box-shadow: 0 3px 10px rgba(0,0,0,.22); }
-.mock-logo img { height: 24px; width: auto; display: block; }
 
 /* ---------- Trust bar ---------- */
 .trust-bar { background: var(--bg-alt); border-bottom: 1px solid var(--line); }
