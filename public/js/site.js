@@ -366,8 +366,8 @@
         mockupImg.alt = p.name;
         mockupImg.onerror = () => { mockupImg.src = "/assets/placeholder.svg"; };
       }
-      if (stageTag) stageTag.textContent = `Product mockup · ${p.supplier === "printful" ? "Printful" : "Shopify"}`;
-      // show user art as overlay if any
+      if (stageTag) stageTag.textContent = `Product mockup · ${p.supplier === "printful" ? "Printful" : p.supplier === "shopify" ? "Shopify" : p.supplier}`;
+      // one design only: uploaded artwork wins, text is the fallback
       const overlay = $("[data-studio-art-overlay]", studio);
       if (overlay) {
         if (state.art) { overlay.src = state.art; overlay.hidden = false; }
@@ -375,7 +375,6 @@
       }
       const artName = $("[data-studio-art-name]", studio);
       if (artName) artName.textContent = state.artName || "";
-      // show entered text on the mockup
       let textOverlay = $("[data-studio-text-overlay]", studio);
       if (!textOverlay && mockupImg) {
         textOverlay = document.createElement("div");
@@ -385,7 +384,8 @@
         mockupImg.insertAdjacentElement("afterend", textOverlay);
       }
       if (textOverlay) {
-        if (state.text) {
+        const showText = state.text && !state.art;
+        if (showText) {
           textOverlay.textContent = state.text.toUpperCase();
           textOverlay.hidden = false;
         } else {
@@ -427,7 +427,7 @@
         const p2 = cur();
         if (reviewEls.product) reviewEls.product.textContent = p2.name;
         if (reviewEls.size) reviewEls.size.textContent = size;
-        if (reviewEls.design) reviewEls.design.textContent = state.text || (state.art ? "Uploaded artwork" : "Untitled design");
+        if (reviewEls.design) reviewEls.design.textContent = state.art ? (state.artName ? `Uploaded · ${state.artName}` : "Uploaded artwork") : (state.text || "Untitled design");
         if (reviewEls.qty) reviewEls.qty.textContent = String(state.qty);
         if (reviewEls.unit) reviewEls.unit.textContent = `${money(unit * 100)} CAD`;
         if (reviewEls.total) reviewEls.total.textContent = `${money(total * 100)} CAD`;

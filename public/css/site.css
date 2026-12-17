@@ -248,10 +248,11 @@ button { font-family: inherit; cursor: pointer; }
 .studio-tool { background: transparent; border: none; border-radius: 8px; padding: .6rem .8rem; text-align: left; font-weight: 700; color: var(--ink-soft); font-size: .92rem; }
 .studio-tool:hover { background: var(--bg-alt); color: var(--navy); }
 .studio-tool.is-lit { background: var(--navy); color: #fff; }
-.studio-stage { background: #fff; border: 1px solid var(--line); border-radius: 14px; min-height: 480px; position: relative; display: grid; place-items: center; overflow: hidden; }
-.studio-stage-inner { position: relative; width: 100%; max-width: 620px; padding: 2rem; text-align: center; }
-.studio-mockup { width: 100%; max-width: 460px; aspect-ratio: 4 / 3; object-fit: contain; border-radius: 14px; }
-.studio-stage-tag { display: inline-block; margin-top: .9rem; font-size: .74rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft); }
+.studio-stage { background: radial-gradient(ellipse at 50% 38%, #fdfcf9 0%, #f6f3ee 58%, #efe9e0 100%); border: 1px solid var(--line); border-radius: 16px; min-height: 460px; position: relative; display: grid; place-items: center; overflow: hidden; box-shadow: inset 0 1px 0 rgba(255,255,255,.7); }
+.studio-stage-inner { position: relative; width: 100%; max-width: 640px; padding: 2rem; text-align: center; display: flex; flex-direction: column; align-items: center; gap: .5rem; }
+.studio-mockup-wrap { position: relative; display: block; width: 100%; max-width: 480px; }
+.studio-mockup { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; border-radius: 14px; box-shadow: 0 24px 48px rgba(18,32,74,.22), 0 4px 12px rgba(18,32,74,.12); transition: box-shadow .25s ease; }
+.studio-stage-tag { display: inline-block; margin-top: .35rem; font-size: .72rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); }
 .studio-panel { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 1.2rem 1.3rem; display: flex; flex-direction: column; gap: .9rem; align-self: start; position: sticky; top: 84px; max-height: calc(100vh - 110px); overflow-y: auto; }
 .studio-panel-kicker { font-size: .68rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--orange); }
 .studio-panel-title { font-family: var(--font-display); font-size: 1.55rem; line-height: 1.1; color: var(--navy); margin: 0; letter-spacing: -0.02em; text-transform: uppercase; }
@@ -455,10 +456,10 @@ button { font-family: inherit; cursor: pointer; }
 }
 
 /* gallery extras */
-.studio-stage-art { position: absolute; bottom: 12px; left: 12px; max-width: 44%; max-height: 44%; object-fit: contain; background: rgba(255,255,255,.85); padding: 8px; border-radius: 10px; box-shadow: 0 8px 22px rgba(0,0,0,.16); }
-.studio-stage-text { position: absolute; inset: 0; display: grid; place-items: center; z-index: 2; pointer-events: none; text-align: center; padding: 0 1.5rem; font-family: var(--font-display); font-weight: 800; text-transform: uppercase; letter-spacing: .05em; line-height: 1.15; color: var(--navy); font-size: clamp(1.2rem, 3.2vw, 2rem); text-shadow: 0 1px 0 rgba(255,255,255,.5); }
+.studio-stage-art { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 48%; max-height: 48%; object-fit: contain; background: rgba(255,255,255,.92); padding: 10px; border-radius: 12px; box-shadow: 0 14px 32px rgba(18,32,74,.28); z-index: 3; }
+.studio-stage-text { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2; pointer-events: none; text-align: center; max-width: 88%; font-family: var(--font-display); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; line-height: 1.15; color: #fff; font-size: clamp(1.05rem, 2.6vw, 1.6rem); text-shadow: 0 1px 2px rgba(0,0,0,.45); background: rgba(29,43,74,.72); padding: .7rem 1.15rem; border-radius: 10px; backdrop-filter: blur(2px); box-shadow: 0 10px 26px rgba(18,32,74,.35); }
 .studio-stage-text[hidden] { display: none; }
-.studio-art-name { font-size: .76rem; color: var(--ink-soft); margin: .35rem 0 0; letter-spacing: .02em; }
+.studio-art-name { position: static; display: block; margin: .35rem 0 0; font-size: .74rem; color: var(--ink-soft); letter-spacing: .02em; min-height: 1.2em; pointer-events: none; text-align: center; }
 .cart-line-right { text-align: right; display: grid; gap: .4rem; justify-items: end; }
 .product-features li { padding-left: 1.4rem; position: relative; }
 .product-features li::before { content: "✓"; position: absolute; left: 0; color: var(--good); font-weight: 800; }
