@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" role="img" aria-label="MakeMerch product">
+  <rect width="480" height="360" fill="#f6f7f5"/>
+  <g fill="none" stroke="#1d2b4a" stroke-width="3" opacity="0.55">
+    <path d="M150 150 L150 105 Q150 95 165 95 L315 95 Q330 95 330 105 L330 135"/>
+    <path d="M132 105 L90 132 L115 185 L132 165 Z"/>
+    <path d="M348 105 L390 132 L365 185 L348 165 Z"/>
+    <path d="M150 200 L150 265 L330 265 L330 200"/>
+  </g>
+  <path d="M185 132 Q240 165 295 132 Q295 210 240 235 Q185 210 185 132 Z" fill="#e8590c" opacity="0.9"/>
+  <text x="240" y="325" font-family="Helvetica Neue, Arial, sans-serif" font-size="17" font-weight="700" fill="#1d2b4a" text-anchor="middle" letter-spacing="2">MAKEMERCH</text>
+</svg>

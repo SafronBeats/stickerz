@@ -7,5 +7,6 @@ screenshots/*
 !screenshots/.gitkeep
 .DS_Store
 *.log
+*.err
 data/uploads/
 data/mockups/

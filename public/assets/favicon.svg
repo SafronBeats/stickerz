@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="MakeMerch">
+  <rect width="64" height="64" rx="14" fill="#1d2b4a"/>
+  <path d="M13 14 H51 V23 H45 V45 H36 V28 H28 V45 H19 V23 H13 Z" fill="#ffffff"/>
+  <path d="M18 28 L25 20 L31 28 L37 20 L46 28 V31 L37 37 L31 31 L25 37 L18 31 Z" fill="#e8590c"/>
+</svg>

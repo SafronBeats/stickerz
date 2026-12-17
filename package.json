@@ -1,0 +1,13 @@
+{
+  "name": "makemerch",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MakeMerch — Canada's custom apparel & promotional merchandise. Fresh, hands-off, dual-supplier (Printful + VistaPrint).",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "check": "node scripts/check.mjs"
+  },
+  "engines": { "node": ">=20" }
+}

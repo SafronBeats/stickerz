@@ -1,0 +1,261 @@
+// MakeMerch — zero-dependency HTTP server: routes, static, API.
+import { createServer } from "node:http";
+import { readFileSync, existsSync, statSync } from "node:fs";
+import { join, extname, resolve, normalize } from "node:path";
+import { views, render, home, shop, product, studio, cart, checkout, order, help, contact, track, notFound } from "./lib/views.js";
+import { store, orderId } from "./lib/store.js";
+import { products, getProduct } from "./lib/catalog.js";
+import { stripeEnabled, createCheckoutSession, verifyWebhook } from "./lib/stripe.js";
+
+const PORT = Number(process.env.PORT || 4330);
+const PUBLIC = resolve("public");
+const BASE_URL = process.env.BASE_URL || "https://makemerch.ca";
+
+const MIME = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+  ".ico": "image/x-icon",
+  ".xml": "application/xml",
+  ".txt": "text/plain",
+  ".woff2": "font/woff2",
+};
+
+function sendHtml(res, html, status = 200, headers = {}) {
+  res.writeHead(status, { "Content-Type": "text/html; charset=utf-8", ...headers });
+  res.end(html);
+}
+
+function sendJson(res, obj, status = 200) {
+  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
+  res.end(JSON.stringify(obj));
+}
+
+function sendFile(res, filePath) {
+  const mime = MIME[extname(filePath).toLowerCase()] || "application/octet-stream";
+  res.writeHead(200, { "Content-Type": mime, "Cache-Control": "public, max-age=86400" });
+  res.end(readFileSync(filePath));
+}
+
+function safePath(p) {
+  const resolved = resolve(join(PUBLIC, p));
+  if (!resolved.startsWith(PUBLIC)) return null;
+  return resolved;
+}
+
+async function readJsonBody(req) {
+  let data = "";
+  for await (const chunk of req) data += chunk;
+  try { return JSON.parse(data || "{}"); } catch { return {}; }
+}
+
+const server = createServer(async (req, res) => {
+  const url = new URL(req.url, "http://localhost");
+  const path = url.pathname.replace(/\/+$/, "") || "/";
+
+  try {
+    // Static files
+    if (req.method === "GET" && (path.startsWith("/css/") || path.startsWith("/js/") || path.startsWith("/assets/"))) {
+      const file = safePath(path.slice(1));
+      if (file && existsSync(file) && statSync(file).isFile()) {
+        return sendFile(res, file);
+      }
+      return sendNotFound(res);
+    }
+
+    // SEO
+    if (path === "/sitemap.xml") return sendSitemap(res);
+    if (path === "/robots.txt") return sendRobots(res);
+
+    // API
+    if (path === "/api/newsletter" && req.method === "POST") return await apiNewsletter(req, res);
+    if (path === "/api/checkout" && req.method === "POST") return await apiCheckout(req, res);
+    if (path === "/api/track" && req.method === "GET") return await apiTrack(req, res, url);
+    if (path === "/api/contact" && req.method === "POST") return await apiContact(req, res);
+
+    // Webhook
+    if (path === "/webhooks/stripe" && req.method === "POST") return await apiWebhook(req, res);
+
+    // Legacy redirects (from old site) — must run before /shop/:slug
+    if (path === "/shop/tees" && req.method === "GET") {
+      res.writeHead(301, { Location: "/shop?category=apparel" });
+      res.end();
+      return;
+    }
+
+    // Routes
+    if (path === "/" && req.method === "GET") {
+      return sendHtml(res, render(home(url), { canonical: "/", title: "MakeMerch — Custom apparel & promotional merchandise, made in Canada", description: "Canada's hands-off custom apparel and promotional merchandise. Printful for apparel, VistaPrint for promo. No minimums, free Canada-wide shipping." }));
+    }
+    if (path === "/shop" && req.method === "GET") {
+      return sendHtml(res, render(shop(url), { canonical: "/shop" + url.search, title: "Shop — MakeMerch", description: "Custom apparel and promotional merchandise across Printful and VistaPrint. CAD pricing, no minimums, free Canada-wide shipping." }));
+    }
+    if (path.startsWith("/shop/") && req.method === "GET") {
+      const slug = path.slice("/shop/".length);
+      const p = getProduct(slug);
+      if (!p) return sendNotFound(res);
+      return sendHtml(res, render(product(url, slug), { canonical: "/shop/" + slug, title: `${p.name} — MakeMerch`, description: `${p.name} — CAD price, no minimums, free Canada-wide shipping via ${p.supplier === "printful" ? "Printful" : "VistaPrint"}.` }));
+    }
+    if (path === "/design" && req.method === "GET") {
+      return sendHtml(res, render(studio(url), { canonical: "/design", title: "Design Studio — MakeMerch", description: "Design your custom apparel or promotional merchandise in the browser. Upload artwork, set text, pick sizes — live price." }));
+    }
+    if (path === "/cart" && req.method === "GET") {
+      return sendHtml(res, render(cart(url), { canonical: "/cart", title: "Cart — MakeMerch", description: "Your MakeMerch cart. CAD pricing, free Canada-wide shipping, GST/HST/PST estimated at checkout." }));
+    }
+    if (path === "/checkout" && req.method === "GET") {
+      return sendHtml(res, render(checkout(url), { canonical: "/checkout", title: "Checkout — MakeMerch", description: "Secure checkout. Canada-wide shipping. Stripe and PayPal." }));
+    }
+    if (path === "/order" && req.method === "GET") {
+      const id = url.searchParams.get("id");
+      const record = id ? store.findOrder(id) : null;
+      return sendHtml(res, render(order(url, record), { canonical: "/order", title: "Order confirmed — MakeMerch", description: "Your order is on the way." }));
+    }
+    if (path === "/track" && req.method === "GET") {
+      return sendHtml(res, render(track(url), { canonical: "/track", title: "Track your order — MakeMerch", description: "Track your MakeMerch order by order number." }));
+    }
+    if (path === "/help" && req.method === "GET") {
+      return sendHtml(res, render(help(), { canonical: "/help", title: "Help & FAQ — MakeMerch", description: "Shipping, tax, design and orders — the answers you need." }));
+    }
+    if (path === "/contact" && req.method === "GET") {
+      return sendHtml(res, render(contact(), { canonical: "/contact", title: "Contact — MakeMerch", description: "Talk to us about your order, design or bulk run." }));
+    }
+
+    return sendNotFound(res);
+  } catch (err) {
+    console.error(err);
+    return sendHtml(res, render(notFound(), { canonical: "/" }), 500);
+  }
+});
+
+function sendSitemap(res) {
+  const urls = [
+    { loc: "/", priority: "1.0" },
+    { loc: "/shop", priority: "0.9" },
+    { loc: "/design", priority: "0.9" },
+    { loc: "/cart", priority: "0.6" },
+    { loc: "/help", priority: "0.5" },
+    { loc: "/track", priority: "0.5" },
+    ...products.map((p) => ({ loc: `/shop/${p.slug}`, priority: "0.8" })),
+  ];
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${BASE_URL}${u.loc}</loc><priority>${u.priority}</priority><changefreq>weekly</changefreq></url>`).join("\n")}\n</urlset>`;
+  res.writeHead(200, { "Content-Type": "application/xml" });
+  res.end(xml);
+}
+
+function sendRobots(res) {
+  res.writeHead(200, { "Content-Type": "text/plain" });
+  res.end(`User-agent: *\nAllow: /\n\nSitemap: ${BASE_URL}/sitemap.xml\n`);
+}
+
+function sendNotFound(res) {
+  res.statusCode = 404;
+  return sendHtml(res, render(notFound(), { canonical: "/" }), 404);
+}
+
+async function apiContact(req, res) {
+  const body = await readJsonBody(req);
+  const email = (body.email || "").trim().toLowerCase();
+  if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+    return sendJson(res, { error: "A valid email is required." }, 400);
+  }
+  if (!body.message || !String(body.message).trim()) {
+    return sendJson(res, { error: "A message is required." }, 400);
+  }
+  store.addMessage({
+    id: `MSG-${Date.now()}`,
+    createdAt: new Date().toISOString(),
+    firstName: String(body.firstName || "").slice(0, 80),
+    lastName: String(body.lastName || "").slice(0, 80),
+    email,
+    subject: String(body.subject || "").slice(0, 200),
+    message: String(body.message).slice(0, 5000),
+  });
+  return sendJson(res, { ok: true });
+}
+
+async function apiTrack(req, res, url) {
+  const id = (url?.searchParams?.get("id") || "").trim();
+  if (!id) return sendJson(res, { error: "Track an order by order number." }, 400);
+  const record = store.findOrder(id);
+  if (!record) return sendJson(res, { found: false, id });
+  return sendJson(res, { found: true, id: record.id, status: record.status, method: record.method, subtotal: record.subtotal, total: record.total, createdAt: record.createdAt, items: record.items || [] });
+}
+
+async function apiNewsletter(req, res) {
+  const body = await readJsonBody(req);
+  const email = (body.email || "").trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+    return sendJson(res, { error: "A valid email is required." }, 400);
+  }
+  store.addNewsletter(email);
+  return sendJson(res, { ok: true });
+}
+
+async function apiCheckout(req, res) {
+  const body = await readJsonBody(req);
+  const { items, email, customer, cartTotal, method } = body;
+  if (!email || !items || !Array.isArray(items) || items.length === 0) {
+    return sendJson(res, { error: "items and email are required." }, 400);
+  }
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+    return sendJson(res, { error: "A valid email is required." }, 400);
+  }
+  const id = orderId();
+  const payMethod = method === "paypal" ? "paypal" : "stripe";
+  const subtotal = items.reduce((sum, i) => sum + (Number(i.total) || 0), 0);
+  const record = {
+    id,
+    createdAt: new Date().toISOString(),
+    status: payMethod === "stripe" && process.env.STRIPE_SECRET_KEY ? "pending" : "demo",
+    method: payMethod,
+    email,
+    customer: customer || {},
+    items: items.map((i) => ({ slug: i.slug, name: i.name, qty: i.qty, size: i.size, unit: i.unit, total: i.total })),
+    subtotal: Math.round(subtotal * 100) / 100,
+    total: Math.round((cartTotal || subtotal) * 100) / 100,
+  };
+  store.addOrder(record);
+
+  if (stripeEnabled() && payMethod === "stripe") {
+    try {
+      const session = await createCheckoutSession({ items, orderId: id, email, customer, cartTotal });
+      if (session?.url) {
+        return sendJson(res, { ok: true, demo: false, id, url: session.url });
+      }
+    } catch (err) {
+      console.error("Stripe error:", err);
+      return sendJson(res, { ok: false, demo: true, id, error: err.message });
+    }
+  }
+  return sendJson(res, { ok: true, demo: true, id, method: payMethod, redirect: `/order?id=${id}` });
+}
+
+async function apiWebhook(req, res) {
+  const sig = req.headers["stripe-signature"] || "";
+  const secret = process.env.STRIPE_WEBHOOK_SECRET || "";
+  let body = "";
+  for await (const chunk of req) body += chunk;
+
+  if (secret && sig && await verifyWebhook(body, sig, secret)) {
+    try {
+      const event = JSON.parse(body);
+      console.log("Stripe webhook received:", event.type);
+      // TODO: mark order paid and send notification.
+    } catch {}
+    res.writeHead(200);
+    res.end("ok");
+    return;
+  }
+  res.writeHead(400);
+  res.end("signature mismatch");
+}
+
+server.listen(PORT, () => {
+  console.log(`MakeMerch running on http://localhost:${PORT}`);
+});
