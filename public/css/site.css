@@ -388,11 +388,6 @@ button { font-family: inherit; cursor: pointer; }
 .pay-badge { font-size: .72rem; font-weight: 800; letter-spacing: .08em; border-radius: 6px; padding: .35rem .55rem; border: 1px solid rgba(255,255,255,.22); color: #fff; }
 .pay-stripe { background: #635bff; border-color: #635bff; }
 .pay-paypal { background: #003087; border-color: #003087; }
-.pay-apple { background: #000; border-color: #000; }
-.pay-google { background: #4285f4; border-color: #4285f4; }
-.pay-visa { background: #1a1f71; border-color: #1a1f71; }
-.pay-mc { background: #333; border-color: #333; }
-.pay-amex { background: #007bc1; border-color: #007bc1; }
 .footer-copy { color: #9aa4b8; font-size: .85rem; margin: .2rem 0; }
 .footer-copy a { color: #cdd3df; text-decoration: underline; text-underline-offset: 2px; }
 .footer-std { color: #8b95a8; font-size: .78rem; letter-spacing: .04em; text-transform: uppercase; margin: .4rem 0 0; }
