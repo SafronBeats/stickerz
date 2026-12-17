@@ -72,7 +72,14 @@ function safePath(p) {
 async function readJsonBody(req) {
   let data = "";
   for await (const chunk of req) data += chunk;
-  try { return JSON.parse(data || "{}"); } catch { return {}; }
+  if (!data) return {};
+  try { return JSON.parse(data); } catch {
+    // Form-encoded bodies (the footer newsletter form posts application/x-www-form-urlencoded)
+    const params = new URLSearchParams(data);
+    const obj = {};
+    params.forEach((value, key) => { obj[key] = value; });
+    return obj;
+  }
 }
 
 const server = createServer(async (req, res) => {
@@ -112,16 +119,16 @@ const server = createServer(async (req, res) => {
 
     // Routes
     if (path === "/" && req.method === "GET") {
-      return sendHtml(res, render(home(url), { canonical: "/", title: "MakeMerch — Custom apparel & promotional merchandise, made in Canada", description: "Canada's hands-off custom apparel and merchandise from Printify. No minimums, Canada-wide shipping." }));
+      return sendHtml(res, render(home(url), { canonical: "/", title: "MakeMerch — Custom apparel & promotional merchandise, made in Canada", description: "Canada's premier place to get product. Canadian-made custom apparel and merchandise by Printful and Printify. No minimums, Canada-wide shipping." }));
     }
     if (path === "/shop" && req.method === "GET") {
-      return sendHtml(res, render(shop(url), { canonical: "/shop" + url.search, title: "Shop — MakeMerch", description: "Custom apparel and promotional merchandise from Printify. CAD pricing, no minimums, Canada-wide shipping." }));
+      return sendHtml(res, render(shop(url), { canonical: "/shop" + url.search, title: "Shop — MakeMerch", description: "Canada's premier place to get product. Custom apparel and merchandise by Printful and Printify. CAD pricing, no minimums, Canada-wide shipping." }));
     }
     if (path.startsWith("/shop/") && req.method === "GET") {
       const slug = path.slice("/shop/".length);
       const p = getProduct(slug);
       if (!p) return sendNotFound(res);
-      return sendHtml(res, render(product(url, slug), { canonical: "/shop/" + slug, title: `${p.name} — MakeMerch`, description: `${p.name} — CAD price, no minimums, Canada-wide shipping via Printify.` }));
+      return sendHtml(res, render(product(url, slug), { canonical: "/shop/" + slug, title: `${p.name} — MakeMerch`, description: `${p.name} — CAD price, no minimums, Canada-wide shipping via Printful and Printify.` }));
     }
     if (path === "/design" && req.method === "GET") {
       return sendHtml(res, render(studio(url), { canonical: "/design", title: "Design Studio — MakeMerch", description: "Design your custom apparel or promotional merchandise in the browser. Upload artwork, set text, pick sizes — live price." }));

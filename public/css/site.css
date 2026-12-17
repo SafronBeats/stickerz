@@ -125,6 +125,13 @@ button { font-family: inherit; cursor: pointer; }
 .section-head p { font-size: 1.06rem; color: var(--ink-soft); margin: 0; }
 .section-foot { text-align: center; margin-top: 1.5rem; }
 
+/* ---------- Reviews ---------- */
+.reviews-grid { max-width: 680px; margin: 0 auto; }
+.review-card { background: var(--white); border: 1px solid var(--line); border-radius: 14px; padding: 1.6rem 1.8rem; box-shadow: var(--shadow-sm); }
+.review-card blockquote { margin: 0; padding: 0; }
+.review-card p { font-size: 1.02rem; line-height: 1.6; color: var(--navy); margin: 0; font-style: italic; }
+.review-cta { margin-top: 1rem; text-align: center; }
+
 /* ---------- Category grid ---------- */
 .cat-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
 .cat-tile { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease; text-decoration: none; color: inherit; }
