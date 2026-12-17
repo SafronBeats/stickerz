@@ -22,9 +22,9 @@ const checks = [
   ["GET /js/site.js", "/js/site.js", 200],
   ["GET /shop/performance-tee", "/shop/performance-tee", 200],
   ["GET /shop/premium-polo", "/shop/premium-polo", 200],
-  ["GET /shop/canvas-tote-bag", "/shop/canvas-tote-bag", 200],
-  ["GET /shop/wirebound-notebook", "/shop/wirebound-notebook", 200],
-  ["GET /shop/insulated-tumbler", "/shop/insulated-tumbler", 200],
+  ["GET /shop/makemerch-die-cut-stickers", "/shop/makemerch-die-cut-stickers", 200],
+  ["GET /shop/makemerch-mugs", "/shop/makemerch-mugs", 200],
+  ["GET /shop/makemerch-hoodies", "/shop/makemerch-hoodies", 200],
   ["GET /shop/does-not-exist", "/shop/does-not-exist", 404],
   ["GET /shop/tees (legacy)", "/shop/tees", 200], // legacy redirect follows to /shop?category=apparel
   ["GET /nonexistent", "/nonexistent", 404],

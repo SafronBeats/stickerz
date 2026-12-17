@@ -4,7 +4,8 @@ import { readFileSync, existsSync, statSync } from "node:fs";
 import { join, extname, resolve, normalize } from "node:path";
 import { views, render, home, shop, product, studio, cart, checkout, order, help, contact, track, notFound } from "./lib/views.js";
 import { store, orderId } from "./lib/store.js";
-import { products, getProduct } from "./lib/catalog.js";
+import { products, getProduct, setPrintifyProducts } from "./lib/catalog.js";
+import { getPrintifyCatalog } from "./lib/printify.js";
 import { stripeEnabled, createCheckoutSession, verifyWebhook } from "./lib/stripe.js";
 
 // Load .env (zero-dep, no override of existing process.env).
@@ -306,6 +307,22 @@ async function apiWebhook(req, res) {
   res.end("ok");
 }
 
-server.listen(PORT, () => {
-  console.log(`MakeMerch running on http://localhost:${PORT}`);
-});
+// Load the real Printify products before listening — falls back to the
+// hand-authored catalog if the token is missing or the API fails.
+(async () => {
+  try {
+    const real = await getPrintifyCatalog();
+    if (real.length > 0) {
+      const swapped = setPrintifyProducts(real);
+      console.log(`Printify: loaded ${real.length} real products from shop 29933879`);
+      if (!swapped) console.log("Printify: setPrintifyProducts returned false (catalog unchanged)");
+    } else {
+      console.log("Printify: no products loaded — keeping hand-authored catalog");
+    }
+  } catch (err) {
+    console.error("Printify: startup fetch failed — keeping hand-authored catalog:", err?.message || err);
+  }
+  server.listen(PORT, () => {
+    console.log(`MakeMerch running on http://localhost:${PORT}`);
+  });
+})();
