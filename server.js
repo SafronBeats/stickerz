@@ -352,7 +352,7 @@ const server = createServer(async (req, res) => {
 
     // /tees is retired — the canonical page is the product page.
     if (path === "/tees") return redirect(res, "/shop/tour-tees", 301);
-    if (path === "/design") return redirect(res, "/shop", 301);
+    if (path === "/design") return page(res, views.design(url.searchParams));
 
     if (path === "/shop") return page(res, await views.shop(url.searchParams.get("c"), url.searchParams.get("m")));
 

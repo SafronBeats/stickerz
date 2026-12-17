@@ -93,8 +93,14 @@ try {
   ok("tees spec colors row", tees.includes("Black, white or navy"));
   const teesRedirect = await get("/tees");
   ok("tees 301-redirects to product page", teesRedirect.status === 301 && teesRedirect.headers.get("location") === "/shop/tour-tees", `status ${teesRedirect.status} location ${teesRedirect.headers.get("location")}`);
-  const designRedirect = await get("/design");
-  ok("design page 301-redirects to shop", designRedirect.status === 301 && designRedirect.headers.get("location") === "/shop", `status ${designRedirect.status} location ${designRedirect.headers.get("location")}`);
+  const designStudio = await get("/design");
+  ok("design studio page renders", designStudio.status === 200 && designStudio.text.includes("data-studio") && designStudio.text.includes('id="studio-data"'), `status ${designStudio.status}`);
+  const designSticker = await get("/design?p=die-cut-stickers");
+  ok("design studio sticker mode", designSticker.status === 200 && designSticker.text.includes("studio-sticker"), `status ${designSticker.status}`);
+  const designApparel = await get("/design?p=tour-tees");
+  ok("design studio apparel mode", designApparel.status === 200 && designApparel.text.includes("studio-stage-art"), `status ${designApparel.status}`);
+  const designMugs = await get("/design?p=mugs");
+  ok("design studio mugs mode", designMugs.status === 200 && designMugs.text.includes("data-studio"), `status ${designMugs.status}`);
   const teesCanonical = await get("/shop/tour-tees");
   ok("canonical tees page shows the styles", teesCanonical.text.includes("STYLES TO SEE") && teesCanonical.text.includes("Unisex classic tee"));
   ok("canonical tees page shows print areas", teesCanonical.text.includes("tee-area-val") && teesCanonical.text.includes("FRONT"));

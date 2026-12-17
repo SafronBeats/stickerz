@@ -1074,9 +1074,728 @@ function initArtPanel() {
   });
 }
 
+// ------------------------------------------------------------------ design studio
+// The RushOrderTees-style wizard: pick a product, design it, size the run, review.
+// ?p=&s=&f=&q= deep-links the product; the design (text/font/color/art) syncs the URL
+// into localStorage. One page, three steps, the same design system as the rest of the site.
+function initStudio() {
+  const root = $("[data-studio]");
+  if (!root) return;
+  const dataEl = $("#studio-data");
+  if (!dataEl) return;
+  let data;
+  try { data = JSON.parse(dataEl.textContent); } catch { return; }
+
+  const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const stickerCompare = (inches) => {
+    const n = Math.round(inches);
+    if (n <= 2) return "smaller than a credit card";
+    if (n === 3) return "about the size of a credit card";
+    if (n === 4) return "a little bigger than a credit card";
+    if (n === 5) return "bigger than a credit card";
+    return "about the size of a CD";
+  };
+
+  const products = data.products;
+  const params = new URLSearchParams(location.search);
+  let saved = null;
+  try { saved = readJSON("sz_studio_v1", null); } catch { saved = null; }
+  const initial = data.initial;
+
+  const state = {
+    slug: params.get("p") || saved?.slug || initial.slug,
+    size: params.get("s") || saved?.size || null,
+    finish: params.get("f") || saved?.finish || null,
+    qty: Number(params.get("q") || saved?.qty) || initial.qty,
+    step: 1,
+    tool: null,
+    text: saved?.text ?? "MAKEMERCH",
+    font: saved?.font ?? "Anton",
+    color: saved?.color ?? "#12100e",
+    image: typeof saved?.image === "string" && saved.image.startsWith("data:image/") ? saved.image : null,
+    imageName: saved?.imageName ?? null,
+    artDataUri: null,
+    artName: null,
+    mockupUrl: null,
+  };
+
+  const pub = () => products.find((p) => p.slug === state.slug) || products[0];
+  const isSticker = () => !!pub().isSticker;
+  const curSize = () => {
+    const p = pub();
+    return p.sizes.find((s) => s.key === state.size) || p.sizes[0];
+  };
+  const curFinish = () => {
+    const p = pub();
+    return (p.finishes || []).find((f) => f.key === state.finish) || p.finishes?.[0] || null;
+  };
+  const clampQ = (q) => {
+    const p = pub();
+    const min = p.minQty ?? 1;
+    const max = p.maxQty ?? 5000;
+    const step = p.step || 1;
+    const n = Math.round((Number(q) || min) / step) * step;
+    return Math.max(min, Math.min(max, n));
+  };
+  function syncSelection() {
+    const p = pub();
+    if (!p.sizes.some((s) => s.key === state.size)) state.size = p.sizes[0].key;
+    if (p.finishes?.length && !p.finishes.some((f) => f.key === state.finish)) state.finish = p.finishes[0].key;
+  }
+  syncSelection();
+  state.qty = clampQ(state.qty);
+
+  // static fragments rendered by the server, reused on client re-renders
+  const fontSelectEl = $("[data-studio-font]", root);
+  const FONTS_HTML = fontSelectEl ? fontSelectEl.innerHTML : '<option value="Anton">Anton — bold display</option>';
+  const swatchesEl = $("[data-studio-swatches]", root);
+  const SWATCHES_HTML = swatchesEl ? swatchesEl.innerHTML : "";
+
+  // --------------------------------------------------------- templates
+  function stickerStageHTML(p) {
+    const size = curSize();
+    const factor = size.factor || 1;
+    const width = Math.round(235 + 32 * factor);
+    const note = `Your sticker is ${size.label} — ${stickerCompare(size.w || 4)}.`;
+    return `<div class="studio-stage-inner">
+      <div class="studio-sticker" data-studio-sticker style="--sticker-ink:${state.color};--sticker-size:${width}px">
+        <span class="studio-sticker-text" data-studio-text style="font-family:'${state.font}',sans-serif;color:${state.color}" ${state.image ? "hidden" : ""}>${esc(state.text || "YOUR TEXT")}</span>
+        <img class="studio-sticker-img" data-studio-image alt="Your art on the sticker" ${state.image ? `src="${state.image}"` : "hidden"} />
+      </div>
+      <p class="studio-sticker-note" data-studio-sticker-note>${esc(note)}</p>
+    </div>`;
+  }
+  function apparelStageHTML(p) {
+    const tag = state.mockupUrl ? "Your art · live mockup" : "Product mock-up";
+    return `<div class="studio-stage-inner">
+      <img class="studio-mockup" data-studio-mockup src="${state.mockupUrl || p.mockup}" alt="${esc(p.name)} with the MAKEMERCH logo" />
+      <img class="studio-stage-art" data-studio-stage-art alt="Your art on the ${esc(p.name)}" ${state.artDataUri ? `src="${state.artDataUri}"` : "hidden"} />
+      <span class="studio-tag" data-studio-tag>${tag}</span>
+    </div>
+    <div class="studio-stage-controls" data-studio-controls ${state.artDataUri ? "" : "hidden"}>
+      <label class="stage-ctrl"><span>Size</span><input type="range" min="30" max="200" value="100" data-studio-scale aria-label="Preview size" /></label>
+      <label class="stage-ctrl"><span>Rotate</span><input type="range" min="-180" max="180" value="0" data-studio-rotate aria-label="Preview rotation" /></label>
+      <button type="button" class="btn btn-paper btn-sm" data-studio-reset>Reset</button>
+    </div>`;
+  }
+  function footHTML() {
+    const q = priceFor(pub(), state.size, state.finish, state.qty);
+    return `<div class="studio-price">
+        <span class="studio-price-label">Your total</span>
+        <strong class="studio-price-total" data-studio-total>${money(q.total)}</strong>
+        <span class="studio-price-per" data-studio-per>${money(Math.round(q.total / q.qty))}/ea</span>
+      </div>
+      <span class="studio-save-badge" data-studio-save-pct ${q.savingsPct > 0 ? "" : "hidden"}>Save ${q.savingsPct}%</span>`;
+  }
+  function stepBodyHTML(step) {
+    const p = pub();
+    if (step === 1) {
+      if (p.isSticker) {
+        return `<div class="studio-field">
+            <label class="studio-label" for="studio-text">Text</label>
+            <input class="studio-input" id="studio-text" data-studio-text-input type="text" maxlength="30" value="${esc(state.text)}" placeholder="YOUR TEXT" />
+          </div>
+          <div class="studio-field">
+            <label class="studio-label" for="studio-font-search">Font <span class="studio-count" data-studio-font-count></span></label>
+            <input class="studio-input" data-studio-font-search id="studio-font-search" type="search" placeholder="Search fonts…" autocomplete="off" />
+            <select class="studio-select" data-studio-font id="studio-font">${FONTS_HTML}</select>
+          </div>
+          <div class="studio-field">
+            <span class="studio-label">Color</span>
+            <div class="studio-swatches" data-studio-swatches>${SWATCHES_HTML}</div>
+          </div>
+          <div class="studio-field">
+            <label class="studio-label" for="studio-image">Image <span class="studio-hint">optional</span></label>
+            <input type="file" id="studio-image" data-studio-image accept="image/png,image/jpeg,image/webp,image/svg+xml" />
+            <span class="studio-note" data-studio-image-name>PNG or SVG under 1.5 MB. Leave empty to print text only.</span>
+          </div>
+          <p class="studio-run-note">Every sticker in this run prints this design — change it and the whole run updates.</p>`;
+      }
+      return `<p class="studio-step-hint">Upload your art — we render it on a real garment photo instantly.</p>
+        <label class="art-drop studio-art-drop">
+          <input type="file" data-studio-art-input accept="image/png,image/jpeg,image/webp" />
+          <span class="art-note" data-studio-art-note>Choose a PNG, JPEG or WebP, up to 5 MB</span>
+        </label>
+        <div class="art-status" data-studio-art-status hidden><span class="art-spinner"></span><span data-studio-art-status-text>Generating your mockup…</span></div>
+        <p class="art-error" data-studio-art-error hidden></p>
+        <p class="studio-note">Hit Next when the mockup lands — the proof comes by email after you order.</p>`;
+    }
+    if (step === 2) {
+      const sizeChips = p.sizes.map((s) => `<button class="size-chip" type="button" data-studio-size="${esc(s.key)}" aria-pressed="${s.key === state.size}">${esc(s.label)}</button>`).join("");
+      const finishChips = (p.finishes || []).map((f) => `<button class="finish-chip" type="button" data-studio-finish="${esc(f.key)}" aria-pressed="${f.key === state.finish}"><span class="finish-dot" style="background:${esc(f.swatch || "#fff")}"></span>${esc(f.label)}</button>`).join("");
+      return `<div class="studio-field"><span class="studio-label">Size</span><div class="size-chips" data-studio-size-chips>${sizeChips}</div></div>
+        ${finishChips ? `<div class="studio-field"><span class="studio-label">Finish</span><div class="finish-chips" data-studio-finish-chips>${finishChips}</div></div>` : ""}
+        <div class="studio-field">
+          <span class="studio-label">Quantity</span>
+          <div class="studio-ladder" data-studio-ladder></div>
+          <div class="studio-qty-custom">
+            <input type="number" data-studio-qty-input min="${p.minQty}" max="${p.maxQty}" step="${p.step || 1}" value="${state.qty}" aria-label="Custom quantity" />
+            <button class="btn btn-paper btn-sm" type="button" data-studio-qty-apply>Price it</button>
+          </div>
+        </div>`;
+    }
+    const s = curSize();
+    const f = curFinish();
+    const q = priceFor(p, state.size, state.finish, state.qty);
+    const designLabel = p.isSticker
+      ? (state.image ? (state.imageName || "Custom art") : (state.text || "Untitled design"))
+      : (state.artName || "Your art (uploaded)");
+    return `<ul class="studio-review" data-studio-review>
+        <li><span>Product</span><strong data-studio-review-product>${esc(p.name)}</strong></li>
+        <li><span>Size</span><strong data-studio-review-size>${esc(s.label)}</strong></li>
+        <li><span>Finish</span><strong data-studio-review-finish>${esc(f?.label || "—")}</strong></li>
+        <li><span>Design</span><strong data-studio-review-design>${esc(designLabel)}</strong></li>
+        <li><span>Quantity</span><strong data-studio-review-qty>${q.qty}</strong></li>
+        <li><span>Unit</span><strong data-studio-review-unit>${money(Math.round(q.total / q.qty))}</strong></li>
+        <li class="is-total"><span>Total</span><strong data-studio-review-total>${money(q.total)}</strong></li>
+      </ul>
+      <p class="studio-review-note">Your price includes free worldwide shipping · free human proof in ~4 hours · 100% satisfaction guarantee.</p>
+      <button class="btn btn-primary btn-block" type="button" data-studio-add>Add to cart</button>
+      <a class="studio-back" href="#" data-studio-back>← Back to design</a>`;
+  }
+  function stepKicker(step) { return `STEP ${step} OF 3 · ${["DESIGN", "QUANTITY", "REVIEW"][step - 1]}`; }
+  function stepTitle(step) {
+    if (step === 1) return pub().name;
+    if (step === 2) return "Size the run";
+    return "Ready to order?";
+  }
+  function stepSub(step) {
+    if (step === 1) return isSticker() ? "Every sticker in this run prints your design." : "Upload your art — we render it on the garment.";
+    if (step === 2) return "Pick size, finish and quantity — prices drop at every break.";
+    return "Check it over, then add to cart.";
+  }
+
+  // --------------------------------------------------------- render
+  function renderStage() {
+    const p = pub();
+    const stage = $("[data-studio-stage]", root);
+    if (!stage) return;
+    stage.innerHTML = p.isSticker ? stickerStageHTML(p) : apparelStageHTML(p);
+    if (!p.isSticker && state.artDataUri) {
+      const art = $("[data-studio-stage-art]", stage);
+      const stageW = stage.getBoundingClientRect().width || 400;
+      if (art) {
+        art.style.width = Math.round(Math.min(stageW * 0.42, 260)) + "px";
+        art.style.height = "auto";
+        bindApparelControls(stage);
+      }
+    }
+  }
+  function renderPanel() {
+    const panel = $("[data-studio-panel]", root);
+    if (!panel) return;
+    panel.innerHTML = `<div class="studio-panel-head">
+        <p class="studio-panel-kicker" data-studio-step-label>${stepKicker(state.step)}</p>
+        <h1 class="studio-panel-title" data-studio-panel-title>${esc(stepTitle(state.step))}</h1>
+        <p class="studio-panel-sub" data-studio-panel-sub>${esc(stepSub(state.step))}</p>
+      </div>
+      <div class="studio-panel-step" data-studio-step-body="1" ${state.step !== 1 ? "hidden" : ""}>${stepBodyHTML(1)}</div>
+      <div class="studio-panel-step" data-studio-step-body="2" ${state.step !== 2 ? "hidden" : ""}>${stepBodyHTML(2)}</div>
+      <div class="studio-panel-step" data-studio-step-body="3" ${state.step !== 3 ? "hidden" : ""}>${stepBodyHTML(3)}</div>
+      <div class="studio-panel-foot" data-studio-foot>${footHTML()}</div>`;
+    bindPanel();
+    // keep selected font/color out of stale DOM state
+    const fontSel = $("[data-studio-font]", panel);
+    if (fontSel) fontSel.value = state.font;
+    const swatches = $$("[data-studio-swatches] [data-color]", panel);
+    swatches.forEach((b) => b.setAttribute("aria-pressed", String(b.getAttribute("data-color") === state.color)));
+    const img = $("[data-studio-image]", panel);
+    const imgName = $("[data-studio-image-name]", panel);
+    if (imgName) imgName.textContent = state.image ? state.imageName || "Your art attached." : "PNG or SVG under 1.5 MB. Leave empty to print text only.";
+    renderLadder();
+  }
+  function renderLadder() {
+    const wrap = $("[data-studio-ladder]", root);
+    if (!wrap) return;
+    const p = pub();
+    const tiers = [...p.tiers].sort((a, b) => a[0] - b[0]);
+    wrap.innerHTML = tiers.map(([q]) => {
+      const qz = priceFor(p, state.size, state.finish, q);
+      return `<button type="button" class="studio-ladder-row" data-studio-qty="${q}" aria-pressed="${q === state.qty}">
+        <span class="studio-ladder-qty">${q.toLocaleString("en-US")}${q === state.qty ? " · current" : ""}</span>
+        <strong class="studio-ladder-total">${money(qz.total)}</strong>
+        <small class="studio-ladder-per">${money(Math.round(qz.total / q))}/ea</small>
+      </button>`;
+    }).join("");
+    $$("[data-studio-qty]", wrap).forEach((b) => b.addEventListener("click", () => {
+      state.qty = Number(b.getAttribute("data-studio-qty"));
+      state.tool = null;
+      renderStepBody(3);  // cheap live refresh of the review step (if visible)
+      syncFoot();
+      syncUrl();
+      saveDesign();
+    }));
+  }
+  function renderStepBody(step) {
+    const wrap = $(`[data-studio-step-body="${step}"]`, root);
+    if (!wrap) return;
+    wrap.innerHTML = stepBodyHTML(step);
+    bindStepBody(step, wrap);
+  }
+  function renderRail() {
+    const rail = $(".studio-rail", root);
+    if (!rail) return;
+    const sticker = isSticker();
+    rail.innerHTML = `<button class="studio-tool" type="button" data-studio-tool="products">Products</button>
+      ${sticker ? `<button class="studio-tool" type="button" data-studio-tool="text">Text</button>` : ""}
+      <button class="studio-tool" type="button" data-studio-tool="upload">Art</button>
+      <button class="studio-tool" type="button" data-studio-tool="color">Color</button>
+      ${sticker ? `<button class="studio-tool" type="button" data-studio-tool="font">Font</button>` : ""}
+      <button class="studio-tool" type="button" data-studio-tool="qty">Quantity</button>
+      <button class="studio-tool" type="button" data-studio-tool="review">Review</button>`;
+    bindRail();
+    applyRailLit();
+  }
+  function renderStep() {
+    const steps = $$("[data-studio-step]", root);
+    steps.forEach((li) => li.classList.toggle("is-active", Number(li.getAttribute("data-studio-step")) === state.step));
+    $$("[data-studio-step-body]", root).forEach((b) => { b.hidden = Number(b.getAttribute("data-studio-step-body")) !== state.step; });
+    applyRailLit();
+    const nextBtn = $("[data-studio-next]", root);
+    if (nextBtn) nextBtn.textContent = state.step < 3 ? "Next →" : "Add to cart →";
+    renderPanelHead();
+  }
+  function renderPanelHead() {
+    const kicker = $("[data-studio-step-label]", root);
+    const title = $("[data-studio-panel-title]", root);
+    const sub = $("[data-studio-panel-sub]", root);
+    if (kicker) kicker.textContent = stepKicker(state.step);
+    if (title) title.textContent = stepTitle(state.step);
+    if (sub) sub.textContent = stepSub(state.step);
+  }
+  function renderPopoverPressed() {
+    $$("[data-studio-product]", root).forEach((b) => b.setAttribute("aria-pressed", String(b.getAttribute("data-studio-product") === state.slug)));
+  }
+  function syncFoot() {
+    const q = priceFor(pub(), state.size, state.finish, state.qty);
+    state.qty = q.qty;
+    const totalEl = $("[data-studio-total]", root);
+    if (totalEl) totalEl.textContent = money(q.total);
+    const perEl = $("[data-studio-per]", root);
+    if (perEl) perEl.textContent = `${money(Math.round(q.total / q.qty))}/ea`;
+    const saveEl = $("[data-studio-save-pct]", root);
+    if (saveEl) {
+      saveEl.hidden = q.savingsPct <= 0;
+      if (q.savingsPct > 0) saveEl.textContent = `Save ${q.savingsPct}%`;
+    }
+    const qi = $("[data-studio-qty-input]", root);
+    if (qi && document.activeElement !== qi) qi.value = String(q.qty);
+    $$("[data-studio-qty]", root).forEach((b) => {
+      const on = Number(b.getAttribute("data-studio-qty")) === state.qty;
+      b.setAttribute("aria-pressed", String(on));
+      const qtyLabel = b.querySelector(".studio-ladder-qty");
+      if (qtyLabel) {
+        const q = Number(b.getAttribute("data-studio-qty"));
+        qtyLabel.textContent = `${q.toLocaleString("en-US")}${on ? " · current" : ""}`;
+      }
+    });
+    $$("[data-studio-size]", root).forEach((b) => b.setAttribute("aria-pressed", String(b.getAttribute("data-studio-size") === state.size)));
+    $$("[data-studio-finish]", root).forEach((b) => b.setAttribute("aria-pressed", String(b.getAttribute("data-studio-finish") === state.finish)));
+  }
+  function renderAll() {
+    syncSelection();
+    state.qty = clampQ(state.qty);
+    renderStage();
+    renderRail();
+    renderPanel();
+    renderStep();
+    renderPopoverPressed();
+    syncFoot();
+    // no URL sync on boot — the bare /design stays clean; the URL updates on state changes
+  }
+
+  // --------------------------------------------------------- events
+  function bindPanel() {
+    const wrap = $("[data-studio-panel]", root);
+    if (!wrap) return;
+    // sticker inputs
+    const textInput = $("[data-studio-text-input]", wrap);
+    if (textInput) {
+      textInput.addEventListener("input", () => {
+        state.text = textInput.value.trim().slice(0, 30);
+        renderStage();
+        renderReviewIfVisible();
+        saveDesign();
+      });
+    }
+    const fontSel = $("[data-studio-font]", wrap);
+    if (fontSel) {
+      fontSel.addEventListener("change", () => {
+        state.font = fontSel.value;
+        renderStage();
+        renderReviewIfVisible();
+        saveDesign();
+      });
+    }
+    const fontSearch = $("[data-studio-font-search]", wrap);
+    if (fontSearch && fontSel) {
+      const applyFilter = () => {
+        const q = fontSearch.value.trim().toLowerCase();
+        let visible = 0;
+        for (const opt of fontSel.querySelectorAll("option")) {
+          const text = opt.textContent.toLowerCase();
+          const fam = opt.value.toLowerCase();
+          const match = !q || text.includes(q) || fam.includes(q);
+          opt.hidden = !match;
+          if (match) visible++;
+        }
+        for (const group of fontSel.querySelectorAll("optgroup")) {
+          const groupVisible = [...group.querySelectorAll("option")].some((o) => !o.hidden);
+          group.hidden = !groupVisible;
+        }
+        const countEl = $("[data-studio-font-count]", wrap);
+        if (countEl) countEl.textContent = String(visible);
+      };
+      fontSearch.addEventListener("input", applyFilter);
+      applyFilter();
+    }
+    $$("[data-studio-swatches] [data-color]", wrap).forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.color = btn.getAttribute("data-color");
+        $$("[data-studio-swatches] [data-color]", wrap).forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+        renderStage();
+        renderReviewIfVisible();
+        saveDesign();
+      });
+    });
+    const imageInput = $("[data-studio-image]", wrap);
+    if (imageInput) {
+      imageInput.addEventListener("change", () => {
+        const file = imageInput.files?.[0];
+        const nameEl = $("[data-studio-image-name]", wrap);
+        if (!file) {
+          state.image = null; state.imageName = null;
+          if (nameEl) nameEl.textContent = "PNG or SVG under 1.5 MB. Leave empty to print text only.";
+          renderStage(); renderReviewIfVisible(); saveDesign();
+          return;
+        }
+        if (file.size > 1500 * 1024) {
+          toast("That image is over 1.5 MB.");
+          imageInput.value = "";
+          state.image = null; state.imageName = null;
+          renderStage(); renderReviewIfVisible();
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          state.image = String(reader.result);
+          state.imageName = file.name;
+          if (nameEl) nameEl.textContent = `${file.name} attached.`;
+          renderStage();
+          renderReviewIfVisible();
+          saveDesign();
+        };
+        reader.onerror = () => toast("Could not read that file.");
+        reader.readAsDataURL(file);
+      });
+    }
+    // apparel upload
+    const artInput = $("[data-studio-art-input]", wrap);
+    if (artInput) bindArtUpload(artInput);
+    // step 2 chips + ladder + custom qty
+    $$("[data-studio-size]", wrap).forEach((btn) => btn.addEventListener("click", () => {
+      state.size = btn.getAttribute("data-studio-size");
+      state.tool = null;
+      if (isSticker()) { renderStage(); }
+      renderLadder();
+      syncFoot();
+      renderReviewIfVisible();
+      syncUrl();
+      saveDesign();
+    }));
+    $$("[data-studio-finish]", wrap).forEach((btn) => btn.addEventListener("click", () => {
+      state.finish = btn.getAttribute("data-studio-finish");
+      state.tool = null;
+      renderLadder();
+      syncFoot();
+      renderReviewIfVisible();
+      syncUrl();
+      saveDesign();
+    }));
+    const qtyApply = $("[data-studio-qty-apply]", wrap);
+    if (qtyApply) qtyApply.addEventListener("click", () => applyQtyInput());
+    const qtyInputEl = $("[data-studio-qty-input]", wrap);
+    if (qtyInputEl) qtyInputEl.addEventListener("change", () => applyQtyInput());
+    // step 3 buttons
+    const addBtn = $("[data-studio-add]", wrap);
+    if (addBtn) addBtn.addEventListener("click", addToCartNow);
+    const backBtn = $("[data-studio-back]", wrap);
+    if (backBtn) backBtn.addEventListener("click", (e) => { e.preventDefault(); goStep(1); });
+  }
+  function bindStepBody(step, wrap) {
+    if (step !== 3 || !wrap) return;
+    const addBtn = $("[data-studio-add]", wrap);
+    if (addBtn) addBtn.addEventListener("click", addToCartNow);
+    const backBtn = $("[data-studio-back]", wrap);
+    if (backBtn) backBtn.addEventListener("click", (e) => { e.preventDefault(); goStep(1); });
+  }
+  function applyQtyInput() {
+    const qi = $("[data-studio-qty-input]", root);
+    if (!qi) return;
+    const v = Number(qi.value);
+    if (Number.isFinite(v)) state.qty = clampQ(v);
+    renderLadder();
+    syncFoot();
+    renderReviewIfVisible();
+    syncUrl();
+    saveDesign();
+  }
+  function bindRail() {
+    $$("[data-studio-tool]", root).forEach((btn) => btn.addEventListener("click", () => toolClick(btn.getAttribute("data-studio-tool"))));
+  }
+  function pulseWrap(sel) {
+    const el = $(sel, root);
+    if (!el) return;
+    el.classList.remove("studio-pulse");
+    void el.offsetWidth;
+    el.classList.add("studio-pulse");
+    setTimeout(() => el.classList.remove("studio-pulse"), 1100);
+  }
+  function toolClick(t) {
+    state.tool = t;
+    if (t === "products") { togglePopover(); applyRailLit(); return; }
+    if (t === "text") { goStep(1); const el = $("[data-studio-text-input]", root); el?.focus(); return; }
+    if (t === "upload") { goStep(1); focusArtOrImage(); return; }
+    if (t === "color") { goStep(isSticker() ? 1 : 2); pulseWrap(isSticker() ? "[data-studio-swatches]" : "[data-studio-finish-chips]"); return; }
+    if (t === "font") { goStep(1); $("[data-studio-font-search]", root)?.focus(); return; }
+    if (t === "qty") { goStep(2); return; }
+    if (t === "review") { goStep(3); return; }
+  }
+  function focusArtOrImage() {
+    const input = isSticker() ? $("[data-studio-image]", root) : $("[data-studio-art-input]", root);
+    if (input) input.click();
+  }
+  function applyRailLit() {
+    const stepDefaultTool = state.step === 1 ? (isSticker() ? "text" : "upload") : state.step === 2 ? "qty" : "review";
+    const lit = state.tool || stepDefaultTool;
+    $$("[data-studio-tool]", root).forEach((b) => b.classList.toggle("is-on", b.getAttribute("data-studio-tool") === lit));
+  }
+  function renderReviewIfVisible() {
+    if (state.step !== 3) return;
+    renderStepBody(3);
+  }
+  function renderReviewOnly() {
+    if (state.step !== 3) return;
+    renderStepBody(3);
+  }
+  function addToCartNow() {
+    const p = pub();
+    const line = { slug: p.slug, size: state.size, finish: state.finish, qty: state.qty };
+    if (p.isSticker) {
+      line.design = { text: state.text, font: state.font, color: state.color, image: state.image, imageName: state.imageName };
+    }
+    addToCart(line);
+    toast(`${p.name} added — ${state.qty} pcs`);
+  }
+  function goStep(n) {
+    const prev = state.step;
+    state.step = Math.max(1, Math.min(3, n));
+    if (prev !== state.step) state.tool = null;
+    $$("[data-studio-step]", root).forEach((li) => li.classList.toggle("is-active", Number(li.getAttribute("data-studio-step")) === state.step));
+    $$("[data-studio-step-body]", root).forEach((b) => { b.hidden = Number(b.getAttribute("data-studio-step-body")) !== state.step; });
+    renderPanelHead();
+    renderRail();
+    const nextBtn = $("[data-studio-next]", root);
+    if (nextBtn) nextBtn.textContent = state.step < 3 ? "Next →" : "Add to cart →";
+    renderReviewIfVisible();
+  }
+  function togglePopover(force) {
+    const pop = $("[data-studio-popover]", root);
+    if (!pop) return;
+    pop.hidden = force !== undefined ? !force : !pop.hidden;
+  }
+  function syncUrl() {
+    const q = new URLSearchParams();
+    q.set("p", state.slug);
+    if (state.size) q.set("s", state.size);
+    if (state.finish) q.set("f", state.finish);
+    q.set("q", String(state.qty));
+    try { history.replaceState(null, "", `${location.pathname}?${q.toString()}`); } catch { /* noop */ }
+  }
+  function saveDesign() {
+    try {
+      writeJSON("sz_studio_v1", { slug: state.slug, size: state.size, finish: state.finish, qty: state.qty, text: state.text, font: state.font, color: state.color, image: state.image, imageName: state.imageName });
+    } catch { /* private mode */ }
+  }
+  function setProduct(slug) {
+    state.slug = slug;
+    const p = pub();
+    state.size = p.sizes[0].key;
+    state.finish = p.finishes?.[0]?.key || null;
+    state.qty = clampQ(state.qty);
+    state.tool = null;
+    state.step = 1;
+    state.artDataUri = null;
+    state.artName = null;
+    state.mockupUrl = null;
+    renderAll();
+    togglePopover(false);
+  }
+
+  function bindApparelControls(stage) {
+    const art = $("[data-studio-stage-art]", stage);
+    if (!art) return;
+    const scaleInput = $("[data-studio-scale]", stage);
+    const rotateInput = $("[data-studio-rotate]", stage);
+    const resetBtn = $("[data-studio-reset]", stage);
+    let tx = 0, ty = 0, scale = 1, rotate = 0;
+    const apply = () => { art.style.transform = `translate(calc(-50% + ${tx}px), calc(-50% + ${ty}px)) rotate(${rotate}deg) scale(${scale})`; };
+    if (scaleInput) scaleInput.addEventListener("input", () => { scale = Number(scaleInput.value) / 100; apply(); });
+    if (rotateInput) rotateInput.addEventListener("input", () => { rotate = Number(rotateInput.value); apply(); });
+    if (resetBtn) resetBtn.addEventListener("click", () => { tx = 0; ty = 0; scale = 1; rotate = 0; if (scaleInput) scaleInput.value = "100"; if (rotateInput) rotateInput.value = "0"; apply(); });
+    let dragging = false, sx = 0, sy = 0, btx = 0, bty = 0;
+    art.addEventListener("pointerdown", (e) => { dragging = true; art.setPointerCapture?.(e.pointerId); sx = e.clientX; sy = e.clientY; btx = tx; bty = ty; e.preventDefault(); });
+    art.addEventListener("pointermove", (e) => { if (!dragging) return; tx = btx + (e.clientX - sx); ty = bty + (e.clientY - sy); apply(); });
+    const end = () => { dragging = false; };
+    art.addEventListener("pointerup", end);
+    art.addEventListener("pointercancel", end);
+  }
+
+  function showArtStatus(msg) {
+    const box = $("[data-studio-art-status]", root);
+    const txt = $("[data-studio-art-status-text]", root);
+    const note = $("[data-studio-art-note]", root);
+    const errorEl = $("[data-studio-art-error]", root);
+    if (note) note.hidden = true;
+    if (errorEl) errorEl.hidden = true;
+    if (box) box.hidden = false;
+    if (txt) txt.textContent = msg;
+  }
+  function showArtError(msg) {
+    const box = $("[data-studio-art-status]", root);
+    const note = $("[data-studio-art-note]", root);
+    const errorEl = $("[data-studio-art-error]", root);
+    if (box) box.hidden = true;
+    if (note) note.hidden = false;
+    if (errorEl) { errorEl.hidden = false; errorEl.textContent = msg; }
+  }
+  function hideArtOverlay() {
+    const art = $("[data-studio-stage-art]", root);
+    const controls = $("[data-studio-controls]", root);
+    if (art) art.hidden = true;
+    if (controls) controls.hidden = true;
+  }
+  function finishMockup(url) {
+    state.mockupUrl = url;
+    inFlight = false;
+    const stage = $("[data-studio-stage]", root);
+    const mockup = $("[data-studio-mockup]", stage);
+    const tag = $("[data-studio-tag]", stage);
+    hideArtOverlay();
+    if (mockup) mockup.setAttribute("src", url);
+    if (tag) tag.textContent = "Your art · live mockup";
+    const box = $("[data-studio-art-status]", root);
+    if (box) box.hidden = true;
+    renderReviewIfVisible();
+  }
+  function failMockup(reason) {
+    inFlight = false;
+    showArtError(reason || "Mockup unavailable — the static photo stays.");
+  }
+  async function pollMockup(task) {
+    try {
+      const r = await fetch("/api/mockup/" + encodeURIComponent(task));
+      return await r.json();
+    } catch {
+      return null;
+    }
+  }
+  let inFlight = false;
+  function bindArtUpload(input) {
+    input.addEventListener("change", async () => {
+      const file = input.files?.[0];
+      if (!file || inFlight) return;
+      if (file.size > 5 * 1024 * 1024) {
+        showArtError("Image must be under 5 MB.");
+        input.value = "";
+        return;
+      }
+      if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+        showArtError("Use a PNG, JPEG or WebP.");
+        input.value = "";
+        return;
+      }
+      inFlight = true;
+      try {
+        const dataUri = await readFileAsDataUri(file);
+        state.artDataUri = dataUri;
+        state.artName = file.name;
+        const stage = $("[data-studio-stage]", root);
+        const art = $("[data-studio-stage-art]", stage);
+        const stageW = stage ? stage.getBoundingClientRect().width || 400 : 400;
+        if (art) {
+          art.setAttribute("src", dataUri);
+          art.style.width = Math.round(Math.min(stageW * 0.42, 260)) + "px";
+          art.style.height = "auto";
+          art.hidden = false;
+          bindApparelControls(stage);
+        }
+        const controls = $("[data-studio-controls]", root);
+        if (controls) controls.hidden = false;
+        showArtStatus("Generating your mockup…");
+        const r = await fetch("/api/mockup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ slug: state.slug, image: dataUri }),
+        });
+        const data = await r.json();
+        if (data.status === "ready" && data.mockupUrl) return finishMockup(data.mockupUrl);
+        if (data.status === "pending" && data.task) {
+          for (let i = 0; i < 6; i++) {
+            await new Promise((r2) => setTimeout(r2, 10000));
+            const p2 = await pollMockup(data.task);
+            if (!p2) continue;
+            if (p2.status === "ready" && p2.mockupUrl) return finishMockup(p2.mockupUrl);
+            if (p2.status === "failed") return failMockup(p2.reason || "Printful failed to generate the mockup.");
+          }
+          return failMockup("Still generating — the static photo stays. You can check back shortly.");
+        }
+        return failMockup(data.reason || "Mockup unavailable.");
+      } catch {
+        inFlight = false;
+        showArtError("Could not generate the mockup — the static photo stays.");
+      }
+    });
+  }
+
+  // --------------------------------------------------------- product popover
+  function bindPopover() {
+    $$("[data-studio-product]", root).forEach((btn) => {
+      btn.addEventListener("click", () => setProduct(btn.getAttribute("data-studio-product")));
+    });
+    document.addEventListener("click", (e) => {
+      const pop = $("[data-studio-popover]", root);
+      if (!pop || pop.hidden) return;
+      if (!pop.contains(e.target) && !$("[data-studio-tool='products']", root)?.contains(e.target)) togglePopover(false);
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") togglePopover(false);
+    });
+  }
+
+  // --------------------------------------------------------- head actions
+  $("[data-studio-save]", root)?.addEventListener("click", () => {
+    saveDesign();
+    toast("Design saved — pick it up next time.");
+  });
+  $("[data-studio-next]", root)?.addEventListener("click", () => {
+    if (state.step < 3) goStep(state.step + 1);
+    else addToCartNow();
+  });
+  $$("[data-studio-step]", root).forEach((li) => li.addEventListener("click", () => {
+    state.tool = null;
+    goStep(Number(li.getAttribute("data-studio-step")));
+  }));
+
+  // --------------------------------------------------------- boot
+  bindPopover();
+  renderAll();
+}
+
 // ------------------------------------------------------------------ boot
 initSteps();
 initChrome();
+initStudio();
 initDesignPanel();
 initArtPanel();
 initPlacement();
