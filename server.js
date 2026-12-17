@@ -95,6 +95,7 @@ const server = createServer(async (req, res) => {
     if (path === "/api/newsletter" && req.method === "POST") return await apiNewsletter(req, res);
     if (path === "/api/checkout" && req.method === "POST") return await apiCheckout(req, res);
     if (path === "/api/track" && req.method === "GET") return await apiTrack(req, res, url);
+    if (path === "/api/orders" && req.method === "GET") return await apiOrders(req, res, url);
     if (path === "/api/contact" && req.method === "POST") return await apiContact(req, res);
 
     // Webhook
@@ -195,6 +196,14 @@ async function apiContact(req, res) {
     message: String(body.message).slice(0, 5000),
   });
   return sendJson(res, { ok: true });
+}
+
+async function apiOrders(req, res, url) {
+  // Read-only: recent orders, newest first. Capped at 50.
+  const limit = Math.min(Math.max(Number(url?.searchParams?.get("limit") || 20), 1), 50);
+  const orders = store.orders();
+  const latest = [...orders].sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || "")).slice(0, limit);
+  return sendJson(res, { orders: latest.map((o) => ({ id: o.id, status: o.status, method: o.method, subtotal: o.subtotal, total: o.total, createdAt: o.createdAt })) });
 }
 
 async function apiTrack(req, res, url) {
