@@ -1798,6 +1798,7 @@ table.matrix { width: 100%; border-collapse: collapse; min-width: 430px; }
 .studio-stage-controls { display: flex; align-items: center; gap: .9rem; flex-wrap: wrap; justify-content: center; padding: 0 .5rem; }
 .studio-sticker { width: min(var(--sticker-size, 330px), 68vw); aspect-ratio: 1; border-radius: 50%; background: var(--acid); border: 1px solid #e9e5f2; display: flex; align-items: center; justify-content: center; text-align: center; box-shadow: 8px 8px 0 var(--ink); overflow: hidden; position: relative; }
 .studio-sticker-text { font-family: "Anton", "Arial Narrow", Impact, sans-serif; font-weight: 400; font-size: clamp(1.7rem, 6vw, 2.6rem); line-height: 1.02; max-width: 82%; word-break: break-word; padding: 0 .35rem; color: var(--sticker-ink, #12100e); letter-spacing: .01em; }
+.studio-sticker-text[data-placeholder="1"] { opacity: 0.38; font-size: clamp(1.3rem, 4.5vw, 2rem); }
 .studio-sticker-img { max-width: 92%; max-height: 92%; object-fit: contain; }
 .studio-sticker-note { font-size: .82rem; font-weight: 650; color: var(--ink-soft); text-align: center; margin: 0; }
 .studio-panel { position: relative; display: flex; flex-direction: column; gap: .9rem; padding: 1.1rem 1.15rem 1.2rem; background: var(--paper); overflow-y: auto; }

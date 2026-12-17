@@ -1109,7 +1109,7 @@ function initStudio() {
     qty: Number(params.get("q") || saved?.qty) || initial.qty,
     step: 1,
     tool: null,
-    text: saved?.text ?? "MAKEMERCH",
+    text: saved?.text ?? "",
     font: saved?.font ?? "Anton",
     color: saved?.color ?? "#12100e",
     image: typeof saved?.image === "string" && saved.image.startsWith("data:image/") ? saved.image : null,
@@ -1159,7 +1159,7 @@ function initStudio() {
     const note = `Your sticker is ${size.label} — ${stickerCompare(size.w || 4)}.`;
     return `<div class="studio-stage-inner">
       <div class="studio-sticker" data-studio-sticker style="--sticker-ink:${state.color};--sticker-size:${width}px">
-        <span class="studio-sticker-text" data-studio-text style="font-family:'${state.font}',sans-serif;color:${state.color}" ${state.image ? "hidden" : ""}>${esc(state.text || "YOUR TEXT")}</span>
+        <span class="studio-sticker-text" data-studio-text ${state.text ? "" : "data-placeholder=\"1\""} style="font-family:'${state.font}',sans-serif;color:${state.color}" ${state.image ? "hidden" : ""}>${esc(state.text || "YOUR TEXT")}</span>
         <img class="studio-sticker-img" data-studio-image alt="Your art on the sticker" ${state.image ? `src="${state.image}"` : "hidden"} />
       </div>
       <p class="studio-sticker-note" data-studio-sticker-note>${esc(note)}</p>
