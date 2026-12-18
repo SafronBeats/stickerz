@@ -158,7 +158,7 @@ button { font-family: inherit; cursor: pointer; }
 
 /* Brand corner badge — small logo, top-right of any product image */
 .brand-corner { position: absolute; top: .55rem; right: .55rem; display: inline-flex; align-items: center; justify-content: center; background: rgba(29, 43, 74, .72); border-radius: 8px; padding: .3rem .35rem; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); pointer-events: none; }
-.brand-corner .brand-corner-img { height: 16px; width: auto; display: block; opacity: 1; filter: brightness(0) invert(1); }
+.brand-corner .brand-corner-img { height: 16px; width: auto; display: block; opacity: 1; border-radius: 3px; }
 .card-tag-info { top: auto; bottom: .6rem; left: .6rem; background: #fff; color: var(--ink); border: 1px solid var(--line); }
 .card-body { padding: 1rem 1rem 1.15rem; display: grid; gap: .35rem; flex: 1; }
 .card-supplier { font-size: .68rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--orange); }
