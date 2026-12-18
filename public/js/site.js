@@ -47,11 +47,22 @@
   function catalogEntry(slug) { return CATALOG.find((p) => p.slug === slug) || null; }
   function money(cents) { return `$${(cents / 100).toFixed(2)}`; }
 
+  // Size-specific retail price — matches the server-side fallback formula.
+  function sizePrice(p, size) {
+    if (!p) return 0;
+    const map = p.sizePrices;
+    if (map) {
+      if (size && map[size] !== undefined) return map[size];
+      return Math.min(...Object.values(map));
+    }
+    return Math.ceil(p.basePrice * p.margin * 2) / 2;
+  }
+
   function cartLineSummary(line) {
     const p = catalogEntry(line.slug);
     if (!p) return null;
     const base = p.basePrice;
-    const retail = Math.ceil(base * p.margin * 2) / 2;
+    const retail = sizePrice(p, line.size);
     const discount = bulkDiscount(p.bulkTiers, line.qty);
     const unit = retail * (1 - discount);
     return {
@@ -196,7 +207,7 @@
 
     function compute() {
       const qty = currentQty();
-      const retail = Math.ceil(p.basePrice * p.margin * 2) / 2;
+      const retail = sizePrice(p, currentSize());
       const discount = bulkDiscount(p.bulkTiers, qty);
       const unit = retail * (1 - discount);
       return { qty, unit, total: unit * qty, discount, retail };
@@ -336,7 +347,7 @@
 
     function compute() {
       const p = cur();
-      const retail = Math.ceil(p.basePrice * p.margin * 2) / 2;
+      const retail = sizePrice(p, sizeFor(p));
       const discount = bulkDiscount(p.bulkTiers, state.qty);
       const unit = retail * (1 - discount);
       return { p, retail, discount, unit, total: unit * state.qty };
