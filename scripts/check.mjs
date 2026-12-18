@@ -29,6 +29,8 @@ const checks = [
   ["GET /shop/makemerch-hoodies", "/shop/makemerch-hoodies", 200],
   ["GET /shop/does-not-exist", "/shop/does-not-exist", 404],
   ["GET /shop/tees (legacy)", "/shop/tees", 200], // legacy redirect follows to /shop?category=apparel
+  ["GET /shop/makemerch-keychains (legacy)", "/shop/makemerch-keychains", 200], // legacy redirect follows to /shop/keychains
+  ["GET /shop/keychains", "/shop/keychains", 200],
   ["GET /nonexistent", "/nonexistent", 404],
 ];
 

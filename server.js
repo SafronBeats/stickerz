@@ -116,6 +116,12 @@ const server = createServer(async (req, res) => {
       res.end();
       return;
     }
+    // Keychain product renamed in Printify ("MAKEMERCH Keychains" → "Keychains")
+    if (path === "/shop/makemerch-keychains" && req.method === "GET") {
+      res.writeHead(301, { Location: "/shop/keychains" });
+      res.end();
+      return;
+    }
 
     // Routes
     if (path === "/" && req.method === "GET") {
