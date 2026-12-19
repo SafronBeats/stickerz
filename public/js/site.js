@@ -289,14 +289,17 @@
     let data;
     try { data = JSON.parse(dataEl.textContent); } catch { return; }
     const CAT = data.products;
+    const defaultDesign = () => ({ x: 0, y: 0, scale: 1, rot: 0, safeZone: false });
 
     const state = {
       slug: data.initial.slug,
       step: 1,
       text: "",
       art: null,
+      artName: "",
       size: null,
       qty: 10,
+      design: defaultDesign(),
       saved: null,
     };
 
@@ -311,8 +314,17 @@
       state.slug = state.saved.slug || state.slug;
       state.text = state.saved.text || "";
       state.art = state.saved.art || null;
+      state.artName = state.saved.artName || "";
       state.size = state.saved.size || null;
-      state.qty = state.saved.qty || state.qty;
+      state.qty = typeof state.saved.qty === "number" && state.saved.qty >= 1 ? state.saved.qty : state.qty;
+      if (state.saved.design) state.design = { ...defaultDesign(), ...state.saved.design };
+    }
+    // Explicit ?product= URL param wins over the saved state — a user clicking
+    // "Open in Design Studio" from a product page means to design that product.
+    // The saved design (text, artwork, position, size reset) is kept.
+    if (data.initial.explicit && data.initial.slug) {
+      state.slug = data.initial.slug;
+      state.size = null;
     }
 
     const productSelect = $("[data-studio-product]", studio);
@@ -332,6 +344,15 @@
     const perEl = $("[data-studio-per]", studio);
     const toolBtns = $$("[data-studio-tool]", studio);
     const bulkEl = $("[data-studio-bulk]", studio);
+    const saveStatus = $("[data-studio-save-status]", studio);
+    const scaleInput = $("[data-studio-scale]", studio);
+    const rotateInput = $("[data-studio-rotate]", studio);
+    const centerBtn = $("[data-studio-center]", studio);
+    const resetBtn = $("[data-studio-reset]", studio);
+    const safeToggle = $("[data-studio-safe-toggle]", studio);
+    const clearBtn = $("[data-studio-clear]", studio);
+    const safeZoneEl = $("[data-studio-safe-zone]", studio);
+    const artInput = $("[data-studio-art]", studio);
     const reviewEls = {
       product: $("[data-studio-review-product]", studio),
       size: $("[data-studio-review-size]", studio),
@@ -340,11 +361,12 @@
       unit: $("[data-studio-review-unit]", studio),
       total: $("[data-studio-review-total]", studio),
     };
-    const artInput = $("[data-studio-art]", studio);
 
     function cur() { return CAT.find((p) => p.slug === state.slug) || CAT[0]; }
-    function sizeFor(p) { return state.size || (p.sizes[0] || "One size"); }
-
+    function sizeFor(p) {
+      if (state.size && p.sizes.includes(state.size)) return state.size;
+      return p.sizes[0] || "One size";
+    }
     function compute() {
       const p = cur();
       const retail = sizePrice(p, sizeFor(p));
@@ -352,6 +374,121 @@
       const unit = retail * (1 - discount);
       return { p, retail, discount, unit, total: unit * state.qty };
     }
+
+    // ---- design overlays ----
+    let textOverlay = $("[data-studio-text-overlay]", studio);
+    if (!textOverlay) {
+      textOverlay = document.createElement("div");
+      textOverlay.className = "studio-stage-text";
+      textOverlay.dataset.studioTextOverlay = "";
+      textOverlay.setAttribute("aria-hidden", "true");
+      mockupImg.insertAdjacentElement("afterend", textOverlay);
+    }
+    let artOverlay = $("[data-studio-art-overlay]", studio);
+    if (!artOverlay) {
+      artOverlay = document.createElement("img");
+      artOverlay.className = "studio-stage-art";
+      artOverlay.dataset.studioArtOverlay = "";
+      artOverlay.alt = "Your artwork";
+      artOverlay.hidden = true;
+      mockupImg.insertAdjacentElement("afterend", artOverlay);
+    }
+    let artNameEl = $("[data-studio-art-name]", studio);
+    if (!artNameEl) {
+      artNameEl = document.createElement("p");
+      artNameEl.className = "studio-art-name";
+      artNameEl.dataset.studioArtName = "";
+      artNameEl.hidden = true;
+      mockupImg.insertAdjacentElement("afterend", artNameEl);
+    }
+
+    // ---- persistence ----
+    function persist(silent) {
+      try {
+        localStorage.setItem("mm_studio_v1", JSON.stringify({
+          slug: state.slug, text: state.text, art: state.art, artName: state.artName,
+          size: sizeFor(cur()), qty: state.qty, design: { ...state.design },
+        }));
+        if (!silent) toast("Design saved");
+      } catch {}
+    }
+    let autoSaveTimer = null;
+    function autoSave() {
+      if (saveStatus) saveStatus.textContent = "Auto-saving…";
+      clearTimeout(autoSaveTimer);
+      autoSaveTimer = setTimeout(() => {
+        persist(true);
+        if (saveStatus) saveStatus.textContent = "✓ Auto-saved";
+      }, 450);
+    }
+
+    // ---- sync helpers ----
+    function syncProductSelect() {
+      if (!productSelect) return;
+      const opts = Array.from(productSelect.querySelectorAll("option"));
+      const target = opts.some((o) => o.value === state.slug) ? state.slug : cur().slug;
+      if (productSelect.value !== target) productSelect.value = target;
+    }
+    let lastSlug = null;
+    function syncSizeOptions() {
+      if (!sizeSelect) return;
+      const p = cur();
+      const size = sizeFor(p);
+      if (lastSlug !== p.slug) {
+        sizeSelect.innerHTML = p.sizes.map((s) => `<option value="${s}">${s}</option>`).join("");
+        lastSlug = p.slug;
+      }
+      sizeSelect.value = size;
+    }
+
+    // ---- design overlay transforms ----
+    function applyDesign() {
+      const d = state.design;
+      if (state.art) {
+        artOverlay.hidden = false;
+        artOverlay.style.transform = `translate(calc(-50% + ${d.x}px), calc(-50% + ${d.y}px)) rotate(${d.rot}deg) scale(${d.scale})`;
+      } else {
+        artOverlay.hidden = true;
+      }
+      if (state.text && !state.art) {
+        textOverlay.hidden = false;
+        textOverlay.classList.remove("is-nameplate");
+        textOverlay.style.transform = `translate(calc(-50% + ${d.x}px), calc(-50% + ${d.y}px)) rotate(${d.rot}deg) scale(${d.scale})`;
+      } else if (state.text && state.art) {
+        textOverlay.hidden = false;
+        textOverlay.classList.add("is-nameplate");
+        textOverlay.style.transform = "translateX(-50%)";
+      } else {
+        textOverlay.hidden = true;
+      }
+      if (scaleInput) scaleInput.value = d.scale;
+      if (rotateInput) rotateInput.value = d.rot;
+      if (safeZoneEl) safeZoneEl.hidden = !d.safeZone;
+      if (safeToggle) safeToggle.setAttribute("aria-pressed", String(!!d.safeZone));
+    }
+
+    function bindDrag(el) {
+      if (!el) return;
+      let drag = null;
+      el.addEventListener("pointerdown", (e) => {
+        if (el.classList && el.classList.contains("is-nameplate")) return;
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        drag = { startX: e.clientX, startY: e.clientY, baseX: state.design.x, baseY: state.design.y };
+        try { el.setPointerCapture(e.pointerId); } catch {}
+        e.preventDefault();
+      });
+      el.addEventListener("pointermove", (e) => {
+        if (!drag) return;
+        state.design.x = Math.round(drag.baseX + (e.clientX - drag.startX));
+        state.design.y = Math.round(drag.baseY + (e.clientY - drag.startY));
+        applyDesign();
+      });
+      const end = () => { if (drag) { drag = null; autoSave(); } };
+      el.addEventListener("pointerup", end);
+      el.addEventListener("pointercancel", end);
+    }
+    bindDrag(artOverlay);
+    bindDrag(textOverlay);
 
     function renderStep() {
       steps.forEach((li, i) => {
@@ -361,7 +498,6 @@
       });
       stepBodies.forEach((body) => { body.hidden = Number(body.dataset.studioStepBody) !== state.step; });
     }
-
     function renderHead() {
       const p = cur();
       if (kickerEl) kickerEl.textContent = `Step ${state.step} of 3 · ${["Design", "Quantity", "Review"][state.step - 1]}`;
@@ -369,7 +505,6 @@
       if (subEl) subEl.textContent = state.step === 1 ? "Pick a product, then upload artwork or add text." : state.step === 2 ? "Add to your order — bulk discounts kick in at scale." : "Check everything over, then add to cart.";
       if (nextBtn) nextBtn.textContent = state.step === 3 ? "Add to cart →" : "Next →";
     }
-
     function renderStage() {
       const p = cur();
       if (mockupImg) {
@@ -378,89 +513,69 @@
         mockupImg.onerror = () => { mockupImg.src = "/assets/placeholder.svg"; };
       }
       if (stageTag) stageTag.textContent = `Product mockup · ${p.supplier === "printful" ? "Printful" : p.supplier === "printify" ? "Printify" : p.supplier}`;
-      // one design only: uploaded artwork wins, text is the fallback
-      const overlay = $("[data-studio-art-overlay]", studio);
-      if (overlay) {
-        if (state.art) { overlay.src = state.art; overlay.hidden = false; }
-        else overlay.hidden = true;
+      if (state.art) {
+        artOverlay.src = state.art;
+        artOverlay.hidden = false;
+      } else {
+        artOverlay.hidden = true;
       }
-      const artName = $("[data-studio-art-name]", studio);
-      if (artName) artName.textContent = state.artName || "";
-      let textOverlay = $("[data-studio-text-overlay]", studio);
-      if (!textOverlay && mockupImg) {
-        textOverlay = document.createElement("div");
-        textOverlay.className = "studio-stage-text";
-        textOverlay.dataset.studioTextOverlay = "";
-        textOverlay.setAttribute("aria-hidden", "true");
-        mockupImg.insertAdjacentElement("afterend", textOverlay);
+      if (state.text) {
+        textOverlay.textContent = state.text.toUpperCase();
+        textOverlay.hidden = false;
+      } else {
+        textOverlay.hidden = true;
       }
-      if (textOverlay) {
-        const showText = state.text && !state.art;
-        if (showText) {
-          textOverlay.textContent = state.text.toUpperCase();
-          textOverlay.hidden = false;
-        } else {
-          textOverlay.hidden = true;
-        }
+      if (artNameEl) {
+        artNameEl.textContent = state.artName ? `Uploaded · ${state.artName}` : "";
+        artNameEl.hidden = !state.artName;
       }
+      applyDesign();
     }
-
     function renderPanel() {
       const p = cur();
       const size = sizeFor(p);
       const { unit, total, discount } = compute();
-
+      syncProductSelect();
+      syncSizeOptions();
       if (state.step === 1) {
-        if (textInput) { textInput.value = state.text; }
-        if (sizeSelect) {
-          const opts = $$("option", sizeSelect);
-          opts.forEach((o) => { o.hidden = o.value !== size; });
-          const match = opts.find((o) => o.value === size);
-          if (match) sizeSelect.value = match.value;
-        }
+        if (textInput && textInput.value !== state.text) textInput.value = state.text;
       }
       if (state.step === 2) {
-        if (qtyNum) qtyNum.value = state.qty;
+        if (qtyNum && qtyNum.value !== String(state.qty)) qtyNum.value = state.qty;
         if (bulkEl) {
-          const next = (() => {
-            const tiers = p.bulkTiers || [];
-            const n = tiers.find((t) => state.qty < t.minQty);
-            return n ? { minQty: n.minQty, discount: n.discount } : null;
-          })();
+          const tiers = p.bulkTiers || [];
+          const next = tiers.find((t) => state.qty < t.minQty);
           if (next) {
-            bulkEl.innerHTML = `<strong>${state.qty < next.minQty ? `Add ${next.minQty - state.qty} more to unlock ${(next.discount * 100).toFixed(0)}% off` : ""}</strong>`;
+            bulkEl.innerHTML = `<strong>Add ${next.minQty - state.qty} more to unlock ${(next.discount * 100).toFixed(0)}% off</strong>`;
           } else {
             bulkEl.innerHTML = `<strong>${discount > 0 ? `Best bulk tier applied — ${(discount * 100).toFixed(0)}% off` : "Best tier unlocked"}</strong>`;
           }
         }
       }
       if (state.step === 3) {
-        const p2 = cur();
-        if (reviewEls.product) reviewEls.product.textContent = p2.name;
+        const designLabel = state.art
+          ? (state.text ? `Uploaded artwork + “${state.text}”` : "Uploaded artwork")
+          : (state.text || "Untitled design");
+        if (reviewEls.product) reviewEls.product.textContent = p.name;
         if (reviewEls.size) reviewEls.size.textContent = size;
-        if (reviewEls.design) reviewEls.design.textContent = state.art ? (state.artName ? `Uploaded · ${state.artName}` : "Uploaded artwork") : (state.text || "Untitled design");
+        if (reviewEls.design) reviewEls.design.textContent = designLabel;
         if (reviewEls.qty) reviewEls.qty.textContent = String(state.qty);
         if (reviewEls.unit) reviewEls.unit.textContent = `${money(unit * 100)} CAD`;
         if (reviewEls.total) reviewEls.total.textContent = `${money(total * 100)} CAD`;
       }
-
       if (totalEl) totalEl.textContent = `${money(total * 100)} CAD`;
       if (perEl) perEl.textContent = `${money(unit * 100)} CAD / unit`;
     }
-
     function renderAll() {
-      renderStep(); renderHead(); renderStage(); renderPanel();
+      renderStep();
+      renderHead();
+      renderStage();
+      renderPanel();
     }
 
     function saveDesign() {
-      const p = cur();
-      localStorage.setItem("mm_studio_v1", JSON.stringify({
-        slug: state.slug, text: state.text, art: state.art,
-        artName: state.artName, size: sizeFor(p), qty: state.qty,
-      }));
-      toast("Design saved");
+      persist(false);
     }
-
     function nextStep() {
       if (state.step === 3) {
         const p = cur();
@@ -469,71 +584,63 @@
       }
       state.step += 1;
       renderAll();
+      autoSave();
     }
-
     function goStep(n) {
       state.step = n;
       renderAll();
     }
-
     function toolClick(tool) {
       const map = { product: 1, design: 1, quantity: 2, review: 3 };
       goStep(map[tool] || 1);
       toolBtns.forEach((b) => b.classList.toggle("is-lit", b.dataset.studioTool === tool));
     }
 
-    // bind panel inputs
+    // ---- events ----
     productSelect?.addEventListener("change", () => {
       state.slug = productSelect.value;
       state.size = null;
       renderAll();
+      autoSave();
     });
-    textInput?.addEventListener("input", () => { state.text = textInput.value; renderAll(); });
-    sizeSelect?.addEventListener("change", () => { state.size = sizeSelect.value; renderAll(); });
-    qtyNum?.addEventListener("change", () => { state.qty = Math.max(1, Number(qtyNum.value) || 1); renderAll(); });
-
-    $("[data-studio-qty-minus]", studio)?.addEventListener("click", () => { state.qty = Math.max(1, state.qty - 1); renderAll(); });
-    $("[data-studio-qty-plus]", studio)?.addEventListener("click", () => { state.qty += 1; renderAll(); });
-
-    // art upload
+    textInput?.addEventListener("input", () => { state.text = textInput.value; renderAll(); autoSave(); });
+    sizeSelect?.addEventListener("change", () => { state.size = sizeSelect.value; renderAll(); autoSave(); });
+    qtyNum?.addEventListener("change", () => { state.qty = Math.max(1, Number(qtyNum.value) || 1); renderAll(); autoSave(); });
+    $("[data-studio-qty-minus]", studio)?.addEventListener("click", () => { state.qty = Math.max(1, state.qty - 1); renderAll(); autoSave(); });
+    $("[data-studio-qty-plus]", studio)?.addEventListener("click", () => { state.qty += 1; renderAll(); autoSave(); });
     artInput?.addEventListener("change", () => {
       const file = artInput.files?.[0];
       if (!file) return;
-      if (file.size > 1.5 * 1024 * 1024) {
-        toast("File is too large — keep it under 1.5 MB");
-        return;
-      }
+      if (file.size > 1.5 * 1024 * 1024) { toast("File is too large — keep it under 1.5 MB"); return; }
       const reader = new FileReader();
       reader.onload = () => {
         state.art = reader.result;
         state.artName = file.name;
         renderAll();
+        autoSave();
+        toast("Artwork added");
       };
       reader.readAsDataURL(file);
     });
-
     nextBtn?.addEventListener("click", nextStep);
     saveBtn?.addEventListener("click", saveDesign);
     toolBtns.forEach((b) => b.addEventListener("click", () => toolClick(b.dataset.studioTool)));
-
-    // review button
-    $("[data-studio-add]", studio)?.addEventListener("click", nextStep);
-
-    // art overlay element (create if missing)
-    if (!$("[data-studio-art-overlay]", studio)) {
-      const overlay = document.createElement("img");
-      overlay.className = "studio-stage-art";
-      overlay.dataset.studioArtOverlay = "";
-      overlay.alt = "Your artwork";
-      overlay.hidden = true;
-      mockupImg.insertAdjacentElement("afterend", overlay);
-      // add a label element so text shows
-      const name = document.createElement("p");
-      name.className = "studio-art-name";
-      name.dataset.studioArtName = "";
-      name.textContent = "";
-      mockupImg.insertAdjacentElement("afterend", name);
-    }
+    scaleInput?.addEventListener("input", () => { state.design.scale = Number(scaleInput.value) || 1; applyDesign(); });
+    scaleInput?.addEventListener("change", () => autoSave());
+    rotateInput?.addEventListener("input", () => { state.design.rot = Number(rotateInput.value) || 0; applyDesign(); });
+    rotateInput?.addEventListener("change", () => autoSave());
+    centerBtn?.addEventListener("click", () => { state.design.x = 0; state.design.y = 0; applyDesign(); autoSave(); });
+    resetBtn?.addEventListener("click", () => { state.design = defaultDesign(); renderAll(); autoSave(); toast("Design reset"); });
+    safeToggle?.addEventListener("click", () => { state.design.safeZone = !state.design.safeZone; applyDesign(); autoSave(); });
+    clearBtn?.addEventListener("click", () => {
+      state.text = ""; state.art = null; state.artName = "";
+      state.design = defaultDesign();
+      if (textInput) textInput.value = "";
+      if (artInput) artInput.value = "";
+      renderAll();
+      autoSave();
+      toast("Design cleared");
+    });
 
     renderAll();
   }
