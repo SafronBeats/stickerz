@@ -331,7 +331,7 @@
     const textInput = $("[data-studio-text]", studio);
     const sizeSelect = $("[data-studio-size]", studio);
     const qtyNum = $("[data-studio-qty]", studio);
-    const mockupImg = $("[data-studio-mockup]", studio);
+    const mockupWrap = $(".studio-mockup-wrap", studio);
     const stageTag = $("[data-studio-tag]", studio);
     const steps = $$("[data-studio-step]", studio);
     const kickerEl = $("[data-studio-kicker]", studio);
@@ -382,7 +382,7 @@
       textOverlay.className = "studio-stage-text";
       textOverlay.dataset.studioTextOverlay = "";
       textOverlay.setAttribute("aria-hidden", "true");
-      mockupImg.insertAdjacentElement("afterend", textOverlay);
+      mockupWrap.insertAdjacentElement("beforeend", textOverlay);
     }
     let artOverlay = $("[data-studio-art-overlay]", studio);
     if (!artOverlay) {
@@ -391,7 +391,7 @@
       artOverlay.dataset.studioArtOverlay = "";
       artOverlay.alt = "Your artwork";
       artOverlay.hidden = true;
-      mockupImg.insertAdjacentElement("afterend", artOverlay);
+      mockupWrap.insertAdjacentElement("beforeend", artOverlay);
     }
     let artNameEl = $("[data-studio-art-name]", studio);
     if (!artNameEl) {
@@ -399,7 +399,7 @@
       artNameEl.className = "studio-art-name";
       artNameEl.dataset.studioArtName = "";
       artNameEl.hidden = true;
-      mockupImg.insertAdjacentElement("afterend", artNameEl);
+      mockupWrap.insertAdjacentElement("beforeend", artNameEl);
     }
 
     // ---- persistence ----
@@ -507,12 +507,7 @@
     }
     function renderStage() {
       const p = cur();
-      if (mockupImg) {
-        mockupImg.src = p.image || "/assets/placeholder.svg";
-        mockupImg.alt = p.name;
-        mockupImg.onerror = () => { mockupImg.src = "/assets/placeholder.svg"; };
-      }
-      if (stageTag) stageTag.textContent = `Product mockup · ${p.supplier === "printful" ? "Printful" : p.supplier === "printify" ? "Printify" : p.supplier}`;
+      if (stageTag) stageTag.textContent = `Design area · ${p.supplier === "printful" ? "Printful" : p.supplier === "printify" ? "Printify" : p.supplier}`;
       if (state.art) {
         artOverlay.src = state.art;
         artOverlay.hidden = false;
