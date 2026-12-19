@@ -116,9 +116,29 @@ const server = createServer(async (req, res) => {
       res.end();
       return;
     }
-    // Keychain product renamed in Printify ("MAKEMERCH Keychains" → "Keychains")
-    if (path === "/shop/makemerch-keychains" && req.method === "GET") {
-      res.writeHead(301, { Location: "/shop/keychains" });
+    // Every other MAKEMERCH-prefixed product republished with the prefix dropped.
+    const legacyRedirects = {
+      "/shop/makemerch-phone-cases": "/shop/phone-cases",
+      "/shop/makemerch-beanies": "/shop/fisherman-style-beanies",
+      "/shop/makemerch-enamel-pins": "/shop/enamel-pins",
+      "/shop/makemerch-crewnecks": "/shop/crewnecks",
+      "/shop/makemerch-roll-labels": "/shop/roll-labels",
+      "/shop/makemerch-bumper-stickers": "/shop/bumper-stickers",
+      "/shop/makemerch-clear-stickers": "/shop/clear-stickers",
+      "/shop/makemerch-glitter-stickers": "/shop/glitter-stickers",
+      "/shop/makemerch-square-stickers": "/shop/square-stickers",
+      "/shop/makemerch-circle-stickers": "/shop/circle-stickers",
+      "/shop/makemerch-sticker-packs": "/shop/sticker-packs",
+      "/shop/makemerch-holographic-stickers": "/shop/holographic-stickers",
+      "/shop/makemerch-posters": "/shop/posters",
+      "/shop/makemerch-caps": "/shop/dad-caps-smaller",
+      "/shop/makemerch-mugs": "/shop/mugs",
+      "/shop/makemerch-hoodies": "/shop/hoodies",
+      "/shop/makemerch-die-cut-stickers": "/shop/die-cut-stickers",
+      "/shop/next-level-3600": "/shop/t-shirt",
+    };
+    if (legacyRedirects[path] && req.method === "GET") {
+      res.writeHead(301, { Location: legacyRedirects[path] });
       res.end();
       return;
     }

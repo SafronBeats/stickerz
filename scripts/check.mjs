@@ -22,15 +22,17 @@ const checks = [
   ["GET /assets/og.png", "/assets/og.png", 200],
   ["GET /css/site.css", "/css/site.css", 200],
   ["GET /js/site.js", "/js/site.js", 200],
-  ["GET /shop/makemerch-crewnecks", "/shop/makemerch-crewnecks", 200],
-  ["GET /shop/makemerch-beanies", "/shop/makemerch-beanies", 200],
-  ["GET /shop/makemerch-die-cut-stickers", "/shop/makemerch-die-cut-stickers", 200],
-  ["GET /shop/makemerch-mugs", "/shop/makemerch-mugs", 200],
-  ["GET /shop/makemerch-hoodies", "/shop/makemerch-hoodies", 200],
+  ["GET /shop/crewnecks", "/shop/crewnecks", 200],
+  ["GET /shop/fisherman-style-beanies", "/shop/fisherman-style-beanies", 200],
+  ["GET /shop/die-cut-stickers", "/shop/die-cut-stickers", 200],
+  ["GET /shop/mugs", "/shop/mugs", 200],
+  ["GET /shop/hoodies", "/shop/hoodies", 200],
+  ["GET /shop/dad-caps-smaller", "/shop/dad-caps-smaller", 200],
+  ["GET /shop/t-shirt", "/shop/t-shirt", 200],
+  ["GET /shop/next-level-3600 (legacy)", "/shop/next-level-3600", 200], // legacy redirect follows to /shop/t-shirt
   ["GET /shop/does-not-exist", "/shop/does-not-exist", 404],
   ["GET /shop/tees (legacy)", "/shop/tees", 200], // legacy redirect follows to /shop?category=apparel
-  ["GET /shop/makemerch-keychains (legacy)", "/shop/makemerch-keychains", 200], // legacy redirect follows to /shop/keychains
-  ["GET /shop/keychains", "/shop/keychains", 200],
+  ["GET /shop/keychains (deleted)", "/shop/keychains", 404], // keychain product deleted from the inventory
   ["GET /nonexistent", "/nonexistent", 404],
 ];
 
