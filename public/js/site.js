@@ -332,6 +332,7 @@
     const sizeSelect = $("[data-studio-size]", studio);
     const qtyNum = $("[data-studio-qty]", studio);
     const mockupWrap = $(".studio-mockup-wrap", studio);
+    const mockupImg = $("[data-studio-mockup]", studio);
     const stageTag = $("[data-studio-tag]", studio);
     const steps = $$("[data-studio-step]", studio);
     const kickerEl = $("[data-studio-kicker]", studio);
@@ -507,6 +508,13 @@
     }
     function renderStage() {
       const p = cur();
+      // Show the blank product image (no branding, no mockups over it) so the
+      // customer can design a fresh product.
+      if (mockupImg) {
+        const src = p.studioImage || p.image;
+        if (mockupImg.getAttribute("src") !== src) mockupImg.src = src;
+        if (mockupImg.alt !== p.name) mockupImg.alt = p.name;
+      }
       if (stageTag) stageTag.textContent = `Design area · ${p.supplier === "printful" ? "Printful" : p.supplier === "printify" ? "Printify" : p.supplier}`;
       if (state.art) {
         artOverlay.src = state.art;
