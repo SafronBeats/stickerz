@@ -5,7 +5,6 @@ import { join, extname, resolve, normalize } from "node:path";
 import { views, render, home, shop, product, studio, cart, checkout, order, help, contact, track, notFound } from "./lib/views.js";
 import { store, orderId } from "./lib/store.js";
 import { products, getProduct, setRealProducts, findDuplicates } from "./lib/catalog.js";
-import { getPrintifyCatalog } from "./lib/printify.js";
 import { getPrintfulCatalog } from "./lib/printful.js";
 import { stripeEnabled, createCheckoutSession, verifyWebhook } from "./lib/stripe.js";
 
@@ -116,45 +115,20 @@ const server = createServer(async (req, res) => {
       res.end();
       return;
     }
-    // Every other MAKEMERCH-prefixed product republished with the prefix dropped.
-    const legacyRedirects = {
-      "/shop/makemerch-phone-cases": "/shop/phone-cases",
-      "/shop/makemerch-beanies": "/shop/fisherman-style-beanies",
-      "/shop/makemerch-enamel-pins": "/shop/enamel-pins",
-      "/shop/makemerch-crewnecks": "/shop/crewnecks",
-      "/shop/makemerch-roll-labels": "/shop/roll-labels",
-      "/shop/makemerch-bumper-stickers": "/shop/bumper-stickers",
-      "/shop/makemerch-clear-stickers": "/shop/clear-stickers",
-      "/shop/makemerch-glitter-stickers": "/shop/glitter-stickers",
-      "/shop/makemerch-square-stickers": "/shop/square-stickers",
-      "/shop/makemerch-circle-stickers": "/shop/circle-stickers",
-      "/shop/makemerch-sticker-packs": "/shop/sticker-packs",
-      "/shop/makemerch-holographic-stickers": "/shop/holographic-stickers",
-      "/shop/makemerch-posters": "/shop/posters",
-      "/shop/makemerch-caps": "/shop/dad-caps-smaller",
-      "/shop/makemerch-mugs": "/shop/mugs",
-      "/shop/makemerch-hoodies": "/shop/hoodies",
-      "/shop/makemerch-die-cut-stickers": "/shop/die-cut-stickers",
-      "/shop/next-level-3600": "/shop/t-shirt",
-    };
-    if (legacyRedirects[path] && req.method === "GET") {
-      res.writeHead(301, { Location: legacyRedirects[path] });
-      res.end();
-      return;
-    }
+    // The old Printify-era slugs were removed with the Printify catalog.
 
     // Routes
     if (path === "/" && req.method === "GET") {
-      return sendHtml(res, render(home(url), { canonical: "/", title: "MakeMerch — Custom apparel & promotional merchandise, made in Canada", description: "Canada's premier place to get product. Canadian-made custom apparel and merchandise by Printify. No minimums, Canada-wide shipping." }));
+      return sendHtml(res, render(home(url), { canonical: "/", title: "MakeMerch — Custom apparel & promotional merchandise, Canadian Printing", description: "Canada's premier place to get product. Canadian Printing custom apparel and merchandise by Printful. No minimums, Canada-wide shipping." }));
     }
     if (path === "/shop" && req.method === "GET") {
-      return sendHtml(res, render(shop(url), { canonical: "/shop" + url.search, title: "Shop — MakeMerch", description: "Canada's premier place to get product. Custom apparel and merchandise by Printify. CAD pricing, no minimums, Canada-wide shipping." }));
+      return sendHtml(res, render(shop(url), { canonical: "/shop" + url.search, title: "Shop — MakeMerch", description: "Canada's premier place to get product. Custom apparel and merchandise by Printful. CAD pricing, no minimums, Canada-wide shipping." }));
     }
     if (path.startsWith("/shop/") && req.method === "GET") {
       const slug = path.slice("/shop/".length);
       const p = getProduct(slug);
       if (!p) return sendNotFound(res);
-      return sendHtml(res, render(product(url, slug), { canonical: "/shop/" + slug, title: `${p.name} — MakeMerch`, description: `${p.name} — CAD price, no minimums, Canada-wide shipping via Printify.` }));
+      return sendHtml(res, render(product(url, slug), { canonical: "/shop/" + slug, title: `${p.name} — MakeMerch`, description: `${p.name} — CAD price, no minimums, Canada-wide shipping via Printful.` }));
     }
     if (path === "/design" && req.method === "GET") {
       return sendHtml(res, render(studio(url), { canonical: "/design", title: "Design Studio — MakeMerch", description: "Design your custom apparel or promotional merchandise in the browser. Upload artwork, set text, pick sizes — live price." }));
@@ -341,16 +315,10 @@ async function apiWebhook(req, res) {
   res.end("ok");
 }
 
-// Load the real Printful + Printify catalogs before listening. Falls back to
-// the hand-authored catalog if the tokens are missing or the APIs fail.
+// Load the real Printful catalog before listening. Falls back to the
+// hand-authored catalog if the token is missing or the API fails.
 (async () => {
-  let printify = [], printful = [], printifyError = null, printfulError = null;
-  try {
-    printify = await getPrintifyCatalog();
-    if (!printify.length && !process.env.PRINTIFY_API_TOKEN) printifyError = "PRINTIFY_API_TOKEN missing";
-  } catch (err) {
-    printifyError = err?.message || String(err);
-  }
+  let printful = [], printfulError = null;
   try {
     printful = await getPrintfulCatalog();
     if (!printful.length && !process.env.PRINTFUL_API_TOKEN) printfulError = "PRINTFUL_API_TOKEN missing";
@@ -358,17 +326,15 @@ async function apiWebhook(req, res) {
     printfulError = err?.message || String(err);
   }
 
-  const combined = [...printify, ...printful];
-  const swapped = setRealProducts({ printify, printful });
+  const combined = [...printful];
+  const swapped = setRealProducts({ printful });
   const duplicates = findDuplicates(combined);
 
   // Verification report — printed to the server log at startup.
   console.log("\n=== Inventory sync report ===");
-  console.log(`Printify:  ${printify.length} products loaded`);
-  if (printifyError && !printify.length) console.log(`  (error: ${printifyError})`);
   console.log(`Printful:  ${printful.length} products loaded`);
   if (printfulError && !printful.length) console.log(`  (error: ${printfulError})`);
-  console.log(`Total real: ${combined.length} | catalog size: ${products.length} | hand-authored fallbacks kept: ${products.filter((p) => !p.printifyId && !p.printfulId).length}`);
+  console.log(`Total real: ${combined.length} | catalog size: ${products.length} | hand-authored fallbacks kept: ${products.filter((p) => !p.printfulId).length}`);
   if (duplicates.length) {
     console.log(`Duplicates flagged for manual review: ${duplicates.length}`);
     for (const d of duplicates) console.log(`  - "${d.name}": ${d.products.map((p) => `${p.supplier}:${p.name}`).join(" | ")}`);

@@ -22,17 +22,14 @@ const checks = [
   ["GET /assets/og.png", "/assets/og.png", 200],
   ["GET /css/site.css", "/css/site.css", 200],
   ["GET /js/site.js", "/js/site.js", 200],
-  ["GET /shop/crewnecks", "/shop/crewnecks", 200],
-  ["GET /shop/fisherman-style-beanies", "/shop/fisherman-style-beanies", 200],
-  ["GET /shop/die-cut-stickers", "/shop/die-cut-stickers", 200],
-  ["GET /shop/mugs", "/shop/mugs", 200],
-  ["GET /shop/hoodies", "/shop/hoodies", 200],
-  ["GET /shop/dad-caps-smaller", "/shop/dad-caps-smaller", 200],
-  ["GET /shop/t-shirt", "/shop/t-shirt", 200],
-  ["GET /shop/next-level-3600 (legacy)", "/shop/next-level-3600", 200], // legacy redirect follows to /shop/t-shirt
+  ["GET /shop/canvas", "/shop/canvas", 200],
+  ["GET /shop/unisex-knitted-crewneck-sweater", "/shop/unisex-knitted-crewneck-sweater", 200],
+  ["GET /shop/men-high-top-canvas-shoes", "/shop/men-high-top-canvas-shoes", 200],
+  ["GET /shop/women-slip-on-canvas-shoes", "/shop/women-slip-on-canvas-shoes", 200],
+  ["GET /shop/men-slides", "/shop/men-slides", 200],
   ["GET /shop/does-not-exist", "/shop/does-not-exist", 404],
   ["GET /shop/tees (legacy)", "/shop/tees", 200], // legacy redirect follows to /shop?category=apparel
-  ["GET /shop/keychains (deleted)", "/shop/keychains", 404], // keychain product deleted from the inventory
+  ["GET /shop/crewnecks (deleted)", "/shop/crewnecks", 404], // old Printify slug — removed with the Printify catalog
   ["GET /nonexistent", "/nonexistent", 404],
 ];
 

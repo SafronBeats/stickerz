@@ -1288,7 +1288,7 @@
         if (mockupImg.getAttribute("src") !== src) mockupImg.src = src;
         if (mockupImg.alt !== p.name) mockupImg.alt = p.name;
       }
-      if (stageTag) stageTag.textContent = `Design area · ${p.supplier === "printful" ? "Printful" : p.supplier === "printify" ? "Printify" : p.supplier}`;
+      if (stageTag) stageTag.textContent = `Design area · Printful`;
       if (state.art) {
         artOverlay.src = state.art;
         artOverlay.hidden = false;
@@ -1722,7 +1722,7 @@
         }
         const method = json.method === "paypal" ? "PayPal" : "Stripe";
         const statusLabel = json.status === "demo" ? "Demo order — recorded" : json.status;
-        result.innerHTML = `<strong>${json.id}</strong><p>${statusLabel} · ${method} · $${Number(json.total).toFixed(2)} CAD</p><p class="track-note">Orders are checked in the next step of the pipeline (Printful / Printify webhook ingest). We'll send tracking after print.</p>`;
+        result.innerHTML = `<strong>${json.id}</strong><p>${statusLabel} · ${method} · $${Number(json.total).toFixed(2)} CAD</p><p class="track-note">Orders are checked in the next step of the pipeline (Printful webhook ingest). We'll send tracking after print.</p>`;
       } catch {
         result.innerHTML = `<strong>${id.toUpperCase()}</strong><p>Could not reach the order service — try again.</p>`;
       }
