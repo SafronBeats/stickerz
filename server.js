@@ -4,7 +4,7 @@ import { readFileSync, existsSync, statSync } from "node:fs";
 import { join, extname, resolve, normalize } from "node:path";
 import { views, render, home, shop, product, studio, cart, checkout, order, help, contact, track, notFound } from "./lib/views.js";
 import { store, orderId } from "./lib/store.js";
-import { products, getProduct, setRealProducts, findDuplicates } from "./lib/catalog.js";
+import { products, getProduct, setRealProducts, findDuplicates, categories } from "./lib/catalog.js";
 import { getPrintfulCatalog } from "./lib/printful.js";
 import { getPrintifyCatalog } from "./lib/printify.js";
 import { stripeEnabled, createCheckoutSession, verifyWebhook } from "./lib/stripe.js";
@@ -120,16 +120,18 @@ const server = createServer(async (req, res) => {
 
     // Routes
     if (path === "/" && req.method === "GET") {
-      return sendHtml(res, render(home(url), { canonical: "/", title: "MakeMerch — Custom apparel & promotional merchandise, Canadian Printing", description: "Canada's premier place to get product. Canadian Printing custom apparel and merchandise by Printful. No minimums, Canada-wide shipping." }));
+      return sendHtml(res, render(home(url), { canonical: "/", title: "MakeMerch — Custom apparel & promotional merchandise, Canadian Printing", description: "Canada's premier place to get product. Canadian Printing custom apparel and merchandise by Print Geek. No minimums, Canada-wide shipping." }));
     }
     if (path === "/shop" && req.method === "GET") {
-      return sendHtml(res, render(shop(url), { canonical: "/shop" + url.search, title: "Shop — MakeMerch", description: "Canada's premier place to get product. Custom apparel and merchandise by Printful. CAD pricing, no minimums, Canada-wide shipping." }));
+      const cat = url?.searchParams?.get("category");
+      if (cat && cat !== "all" && !categories.some((c) => c.key === cat)) return sendNotFound(res);
+      return sendHtml(res, render(shop(url), { canonical: "/shop" + url.search, title: "Shop — MakeMerch", description: "Canada's premier place to get product. Custom apparel and merchandise by Print Geek. CAD pricing, no minimums, Canada-wide shipping." }));
     }
     if (path.startsWith("/shop/") && req.method === "GET") {
       const slug = path.slice("/shop/".length);
       const p = getProduct(slug);
       if (!p) return sendNotFound(res);
-      return sendHtml(res, render(product(url, slug), { canonical: "/shop/" + slug, title: `${p.name} — MakeMerch`, description: `${p.name} — CAD price, no minimums, Canada-wide shipping via Printful.` }));
+      return sendHtml(res, render(product(url, slug), { canonical: "/shop/" + slug, title: `${p.name} — MakeMerch`, description: `${p.name} — CAD price, no minimums, Canada-wide shipping via Print Geek.` }));
     }
     if (path === "/design" && req.method === "GET") {
       return sendHtml(res, render(studio(url), { canonical: "/design", title: "Design Studio — MakeMerch", description: "Design your custom apparel or promotional merchandise in the browser. Upload artwork, set text, pick sizes — live price." }));
@@ -316,8 +318,9 @@ async function apiWebhook(req, res) {
   res.end("ok");
 }
 
-// Load the real Printful catalog before listening. Falls back to the
-// hand-authored catalog if the token is missing or the API fails.
+// Load the real catalogs before listening. Printful is empty pending
+// re-curation (all 10 curated products were removed); Print Geek is the only
+// source. Falls back to nothing if the token is missing or the API fails.
 (async () => {
   let printful = [], printfulError = null;
   try {
@@ -344,7 +347,7 @@ async function apiWebhook(req, res) {
   if (printfulError && !printful.length) console.log(`  (error: ${printfulError})`);
   console.log(`Print Geek (Printify): ${printify.length} products loaded`);
   if (printifyError && !printify.length) console.log(`  (error: ${printifyError})`);
-  console.log(`Total real: ${combined.length} | catalog size: ${products.length} | hand-authored fallbacks kept: ${products.filter((p) => !p.printfulId && !p.printifyId).length}`);
+  console.log(`Total real: ${combined.length} | catalog size: ${products.length}`);
   if (duplicates.length) {
     console.log(`Duplicates flagged for manual review: ${duplicates.length}`);
     for (const d of duplicates) console.log(`  - "${d.name}": ${d.products.map((p) => `${p.supplier}:${p.name}`).join(" | ")}`);
@@ -354,7 +357,7 @@ async function apiWebhook(req, res) {
   console.log("============================\n");
 
   if (!swapped) {
-    console.log("Providers returned 0 products — keeping hand-authored catalog");
+    console.log("Providers returned 0 products — keeping the empty catalog");
   }
 
   server.listen(PORT, () => {

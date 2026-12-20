@@ -894,7 +894,7 @@
       if (!state.art || state.artSource !== 'upload') { dpiBadge.hidden = true; return; }
       const naturalW = artOverlay ? artOverlay.naturalWidth : 0;
       if (!naturalW) { dpiBadge.hidden = true; return; }
-      const dpi = Math.round(naturalW / nominalPrintIn(cur() ? cur().category : "other"));
+      const dpi = Math.round(naturalW / nominalPrintIn(cur() ? cur().category : "apparel"));
       const warn = dpi < 150;
       dpiBadge.hidden = false;
       dpiBadge.textContent = `≈ ${dpi} DPI · ${warn ? 'low — larger file recommended' : 'print ready'}`;
@@ -1466,7 +1466,7 @@
           mockupImg.hidden = true;
         }
       }
-      if (stageTag) stageTag.textContent = p ? `${areaLabel()} · ${p.tag || "Printful"}` : "Pick a product to begin";
+      if (stageTag) stageTag.textContent = p ? `${areaLabel()} · ${p.tag || "Print Geek"}` : "Pick a product to begin";
       renderAreaButtons();
       if (state.art) {
         artOverlay.src = state.art;
