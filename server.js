@@ -6,6 +6,7 @@ import { views, render, home, shop, product, studio, cart, checkout, order, help
 import { store, orderId } from "./lib/store.js";
 import { products, getProduct, setRealProducts, findDuplicates } from "./lib/catalog.js";
 import { getPrintfulCatalog } from "./lib/printful.js";
+import { getPrintifyCatalog } from "./lib/printify.js";
 import { stripeEnabled, createCheckoutSession, verifyWebhook } from "./lib/stripe.js";
 
 // Load .env (zero-dep, no override of existing process.env).
@@ -326,15 +327,24 @@ async function apiWebhook(req, res) {
     printfulError = err?.message || String(err);
   }
 
-  const combined = [...printful];
-  const swapped = setRealProducts({ printful });
+  let printify = [], printifyError = null;
+  try {
+    printify = await getPrintifyCatalog();
+  } catch (err) {
+    printifyError = err?.message || String(err);
+  }
+
+  const combined = [...printful, ...printify];
+  const swapped = setRealProducts({ printful, printify });
   const duplicates = findDuplicates(combined);
 
   // Verification report — printed to the server log at startup.
   console.log("\n=== Inventory sync report ===");
   console.log(`Printful:  ${printful.length} products loaded`);
   if (printfulError && !printful.length) console.log(`  (error: ${printfulError})`);
-  console.log(`Total real: ${combined.length} | catalog size: ${products.length} | hand-authored fallbacks kept: ${products.filter((p) => !p.printfulId).length}`);
+  console.log(`Print Geek (Printify): ${printify.length} products loaded`);
+  if (printifyError && !printify.length) console.log(`  (error: ${printifyError})`);
+  console.log(`Total real: ${combined.length} | catalog size: ${products.length} | hand-authored fallbacks kept: ${products.filter((p) => !p.printfulId && !p.printifyId).length}`);
   if (duplicates.length) {
     console.log(`Duplicates flagged for manual review: ${duplicates.length}`);
     for (const d of duplicates) console.log(`  - "${d.name}": ${d.products.map((p) => `${p.supplier}:${p.name}`).join(" | ")}`);
@@ -344,7 +354,7 @@ async function apiWebhook(req, res) {
   console.log("============================\n");
 
   if (!swapped) {
-    console.log("Both providers returned 0 products — keeping hand-authored catalog");
+    console.log("Providers returned 0 products — keeping hand-authored catalog");
   }
 
   server.listen(PORT, () => {

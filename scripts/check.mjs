@@ -27,9 +27,11 @@ const checks = [
   ["GET /shop/men-high-top-canvas-shoes", "/shop/men-high-top-canvas-shoes", 200],
   ["GET /shop/women-slip-on-canvas-shoes", "/shop/women-slip-on-canvas-shoes", 200],
   ["GET /shop/men-slides", "/shop/men-slides", 200],
+  ["GET /shop/crewnecks (new Print Geek product)", "/shop/crewnecks", 200], // the Print Geek Crewnecks — provider 27
+  ["GET /shop/womens-favorite-tee (new Print Geek)", "/shop/womens-favorite-tee", 200],
+  ["GET /shop/photo-art-paper-posters (new Print Geek, poster)", "/shop/photo-art-paper-posters", 200],
   ["GET /shop/does-not-exist", "/shop/does-not-exist", 404],
   ["GET /shop/tees (legacy)", "/shop/tees", 200], // legacy redirect follows to /shop?category=apparel
-  ["GET /shop/crewnecks (deleted)", "/shop/crewnecks", 404], // old Printify slug — removed with the Printify catalog
   ["GET /nonexistent", "/nonexistent", 404],
 ];
 
