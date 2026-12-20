@@ -289,7 +289,12 @@
     let data;
     try { data = JSON.parse(dataEl.textContent); } catch { return; }
     const CAT = data.products;
-    const defaultDesign = () => ({ x: 0, y: 0, scale: 1, rot: 0, safeZone: false, grid: true });
+    const defaultDesign = () => ({ x: 0, y: 0, scale: 1, rot: 0, safeZone: true, grid: true });
+
+    const defaultLayers = (art, text) => ([
+      { id: 'text', type: 'text', visible: !!text, locked: false },
+      { id: 'art', type: 'art', visible: !!art, locked: false },
+    ]);
 
     const state = {
       slug: data.initial.slug,
@@ -302,6 +307,11 @@
       size: null,
       qty: 10,
       design: defaultDesign(),
+      layers: defaultLayers(null, ""),
+      activeLayer: 'art',
+      view: 'mockup',
+      flipH: false,
+      flipV: false,
       saved: null,
     };
 
@@ -317,10 +327,19 @@
       state.text = state.saved.text || "";
       state.art = state.saved.art || null;
       state.artName = state.saved.artName || "";
+      state.artOriginal = state.saved.artOriginal || null;
       state.size = state.saved.size || null;
       state.qty = typeof state.saved.qty === "number" && state.saved.qty >= 1 ? state.saved.qty : state.qty;
       if (state.saved.design) state.design = { ...defaultDesign(), ...state.saved.design };
       state.artKeyed = !!state.saved.artKeyed;
+      state.layers = defaultLayers(state.art, state.text).map((dl) => ({
+        ...dl,
+        ...(Array.isArray(state.saved.layers) ? state.saved.layers.find((l) => l.id === dl.id) || {} : {}),
+      }));
+      state.activeLayer = state.saved.activeLayer || (state.art ? 'art' : 'text');
+      state.view = state.saved.view === 'flat' ? 'flat' : 'mockup';
+      state.flipH = !!state.saved.flipH;
+      state.flipV = !!state.saved.flipV;
     }
     // Explicit ?product= URL param wins over the saved state — a user clicking
     // "Open in Design Studio" from a product page means to design that product.
@@ -329,6 +348,7 @@
       state.slug = data.initial.slug;
       state.size = null;
     }
+    if (!state.layers.find((l) => l.id === state.activeLayer)) state.activeLayer = state.layers[0].id;
 
     const productSelect = $("[data-studio-product]", studio);
     const textInput = $("[data-studio-text]", studio);
@@ -369,6 +389,28 @@
       unit: $("[data-studio-review-unit]", studio),
       total: $("[data-studio-review-total]", studio),
     };
+
+    // ---- new design-studio hooks (topbar/rail/stage/panel) ----
+    const uploadTrigger = $("[data-studio-upload-trigger]", studio);
+    const quickPop = $("[data-studio-quick-pop]", studio);
+    const quickChips = $$("[data-quick-preset]", studio);
+    const inspector = $("[data-studio-inspector]", studio);
+    const dropzone = $("[data-studio-dropzone]", studio);
+    const dpiBadge = $("[data-studio-dpi]", studio);
+    const handlesEl = $("[data-studio-handles]", studio);
+    const handleRotate = $("[data-studio-handle-rotate]", studio);
+    const handleScale = $("[data-studio-handle-scale]", studio);
+    const handleLine = $(".studio-handle-line", studio);
+    const layerList = $("[data-studio-layer-list]", studio);
+    const undoBtn = $("[data-studio-undo]", studio);
+    const redoBtn = $("[data-studio-redo]", studio);
+    const publishBtn = $("[data-studio-publish]", studio);
+    const viewBtns = $$("[data-studio-view]", studio);
+    const areaBtns = $$("[data-studio-area]", studio);
+    const flipHBtn = $("[data-studio-flip-h]", studio);
+    const flipVBtn = $("[data-studio-flip-v]", studio);
+    const alignBtn = $("[data-studio-align]", studio);
+    const replaceBtn = $("[data-studio-replace]", studio);
 
     function cur() { return CAT.find((p) => p.slug === state.slug) || CAT[0]; }
     function sizeFor(p) {
@@ -415,8 +457,10 @@
       try {
         localStorage.setItem("mm_studio_v1", JSON.stringify({
           slug: state.slug, text: state.text, art: state.art, artName: state.artName,
-          artKeyed: state.artKeyed,
+          artOriginal: state.artOriginal || null, artKeyed: state.artKeyed,
           size: sizeFor(cur()), qty: state.qty, design: { ...state.design },
+          view: state.view, flipH: state.flipH, flipV: state.flipV,
+          layers: state.layers.map((l) => ({ ...l })), activeLayer: state.activeLayer,
         }));
         if (!silent) toast("Design saved");
       } catch {}
@@ -458,34 +502,66 @@
     };
     const DEFAULT_DESIGN_AREA = { left: 18, top: 18, width: 64, height: 64 };
     const designAreaOf = (p) => (p && p.designArea) || DEFAULT_DESIGN_AREA;
+    function layerOf(id) { return state.layers.find((l) => l.id === id) || null; }
+    function layerLocked(id) { const l = layerOf(id); return !!l && l.locked; }
+    function layerVisible(id) { const l = layerOf(id); return !!l && l.visible; }
+
     function applyDesign() {
       const d = state.design;
       const area = designAreaOf(cur());
       const areaCx = area.left + area.width / 2;
       const areaCy = area.top + area.height / 2;
+      // Flips ride along with rotation/scale inside-out on the local box.
+      const flipX = state.flipH ? -1 : 1;
+      const flipY = state.flipV ? -1 : 1;
+      const zFor = (id) => {
+        const order = state.layers.map((l) => l.id);
+        return 2 + order.indexOf(id);
+      };
+
       if (state.art) {
-        artOverlay.hidden = false;
+        const show = layerVisible('art');
+        artOverlay.hidden = !show;
+        artOverlay.style.zIndex = String(zFor('art'));
         artOverlay.style.left = `${areaCx}%`;
         artOverlay.style.top = `${areaCy}%`;
-        artOverlay.style.transform = `translate(calc(-50% + ${d.x}px), calc(-50% + ${d.y}px)) rotate(${d.rot}deg) scale(${d.scale})`;
+        artOverlay.style.transform = `translate(calc(-50% + ${d.x}px), calc(-50% + ${d.y}px)) rotate(${d.rot}deg) scale(${d.scale}) scaleX(${flipX}) scaleY(${flipY})`;
+        const locked = layerLocked('art');
+        artOverlay.style.pointerEvents = locked ? 'none' : '';
+        artOverlay.tabIndex = locked ? -1 : 0;
+        artOverlay.classList.toggle('is-locked', locked);
       } else {
         artOverlay.hidden = true;
       }
+
       if (state.text && !state.art) {
-        textOverlay.hidden = false;
-        textOverlay.classList.remove("is-nameplate");
+        const show = layerVisible('text');
+        textOverlay.hidden = !show;
+        textOverlay.classList.remove('is-nameplate');
+        textOverlay.style.zIndex = String(zFor('text'));
         textOverlay.style.left = `${areaCx}%`;
         textOverlay.style.top = `${areaCy}%`;
-        textOverlay.style.transform = `translate(calc(-50% + ${d.x}px), calc(-50% + ${d.y}px)) rotate(${d.rot}deg) scale(${d.scale})`;
+        textOverlay.style.transform = `translate(calc(-50% + ${d.x}px), calc(-50% + ${d.y}px)) rotate(${d.rot}deg) scale(${d.scale}) scaleX(${flipX}) scaleY(${flipY})`;
+        const locked = layerLocked('text');
+        textOverlay.style.pointerEvents = locked ? 'none' : '';
+        textOverlay.tabIndex = locked ? -1 : 0;
+        textOverlay.classList.toggle('is-locked', locked);
       } else if (state.text && state.art) {
-        textOverlay.hidden = false;
-        textOverlay.classList.add("is-nameplate");
+        const show = layerVisible('text');
+        textOverlay.hidden = !show;
+        textOverlay.classList.add('is-nameplate');
+        textOverlay.style.zIndex = String(zFor('text'));
         textOverlay.style.left = `${areaCx}%`;
-        textOverlay.style.top = ""; // let the class's top:auto/bottom:7% apply
+        textOverlay.style.top = "";
         textOverlay.style.transform = "translateX(-50%)";
+        const locked = layerLocked('text');
+        textOverlay.style.pointerEvents = locked ? 'none' : '';
+        textOverlay.tabIndex = locked ? -1 : 0;
+        textOverlay.classList.toggle('is-locked', locked);
       } else {
         textOverlay.hidden = true;
       }
+
       if (scaleInput) scaleInput.value = d.scale;
       if (rotateInput) rotateInput.value = d.rot;
       if (safeZoneEl) {
@@ -508,6 +584,15 @@
         keyToggle.setAttribute("aria-pressed", String(!!state.artKeyed && !!state.art));
         keyToggle.textContent = state.artKeyed && state.art ? "Background keyed" : "Remove background";
       }
+
+      // Inspector appears once something is on the stage.
+      if (inspector) inspector.hidden = !(state.art || state.text);
+      // Empty-state dropzone appears only when the stage is empty.
+      if (dropzone) dropzone.hidden = !!(state.art || state.text);
+      if (flipHBtn) flipHBtn.setAttribute("aria-pressed", String(!!state.flipH));
+      if (flipVBtn) flipVBtn.setAttribute("aria-pressed", String(!!state.flipV));
+
+      if (activeLayerEl) layoutHandles();
     }
 
     // Snap-on-release settle: the overlay eases onto the grid.
@@ -516,6 +601,172 @@
       el.classList.add("is-snapping");
       setTimeout(() => el.classList.remove("is-snapping"), 260);
     }
+
+    // ---- layer helpers, handles, layers panel, quick actions ----
+    function activeLayerEl() {
+      const id = state.activeLayer;
+      const layer = layerOf(id);
+      if (!layer || !layer.visible || layer.locked) return null;
+      if (id === 'text') return state.text ? textOverlay : null;
+      return state.art ? artOverlay : null;
+    }
+
+    function layoutHandles() {
+      if (!handlesEl) return;
+      const el = activeLayerEl();
+      if (!el) { handlesEl.hidden = true; return; }
+      handlesEl.hidden = false;
+      const wrapRect = mockupWrap.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      const cx = r.left + r.width / 2 - wrapRect.left;
+      if (handleLine) {
+        handleLine.style.left = `${cx}px`;
+        handleLine.style.top = `${r.top - wrapRect.top - 15}px`;
+        handleLine.style.height = '15px';
+      }
+      if (handleRotate) {
+        handleRotate.style.left = `${cx}px`;
+        handleRotate.style.top = `${r.top - wrapRect.top - 31}px`;
+      }
+      if (handleScale) {
+        handleScale.style.left = `${r.right - wrapRect.left}px`;
+        handleScale.style.top = `${r.bottom - wrapRect.top}px`;
+      }
+    }
+
+    function renderLayers() {
+      if (!layerList) return;
+      const rows = state.layers.map((l) => {
+        const isArt = l.id === 'art';
+        const name = isArt
+          ? (state.artName ? state.artName : 'Add artwork')
+          : (state.text ? state.text.toUpperCase().slice(0, 24) : 'Add text');
+        const glyph = isArt ? '🖼' : 'T';
+        const active = state.activeLayer === l.id;
+        const label = isArt ? 'Artwork' : 'Text';
+        return `<li class="studio-layer ${active ? 'is-active' : ''} ${l.visible ? '' : 'is-hidden'}" data-layer="${l.id}" draggable="true" role="listitem" aria-label="${label} layer">
+          <span class="layer-glyph" aria-hidden="true">${glyph}</span>
+          <span class="layer-name">${escapeHtml(name)}</span>
+          <button type="button" class="studio-layer-btn" data-layer-eye="${l.id}" aria-pressed="${l.visible}" aria-label="${l.visible ? `Hide ${label}` : `Show ${label}`} layer">${l.visible ? '👁' : '🚫'}</button>
+          <button type="button" class="studio-layer-btn" data-layer-lock="${l.id}" aria-pressed="${l.locked}" aria-label="${l.locked ? `Unlock ${label}` : `Lock ${label}`} layer">${l.locked ? '🔒' : '🔓'}</button>
+        </li>`;
+      }).join('');
+      if (layerList.dataset.lastHtml === rows) return;
+      layerList.dataset.lastHtml = rows;
+      layerList.innerHTML = rows;
+    }
+
+    function toggleLayer(id, prop) {
+      pushHistory();
+      const l = layerOf(id);
+      if (!l) return;
+      l[prop] = !l[prop];
+      renderLayers();
+      applyDesign();
+      autoSave();
+    }
+
+    function moveLayer(id, targetId) {
+      pushHistory();
+      const from = state.layers.findIndex((l) => l.id === id);
+      const to = state.layers.findIndex((l) => l.id === targetId);
+      if (from < 0 || to < 0 || from === to) return;
+      const [moved] = state.layers.splice(from, 1);
+      const insertAt = state.layers.findIndex((l) => l.id === targetId);
+      state.layers.splice(insertAt, 0, moved);
+      renderLayers();
+      applyDesign();
+      autoSave();
+    }
+
+    function nominalPrintIn(category) {
+      return category === 'apparel' ? 12 : category === 'headwear' ? 6 : category === 'stickers' ? 6 : 8;
+    }
+
+    function updateDpiBadge() {
+      if (!dpiBadge) return;
+      const naturalW = artOverlay ? artOverlay.naturalWidth : 0;
+      if (!state.art || !naturalW) { dpiBadge.hidden = true; return; }
+      const dpi = Math.round(naturalW / nominalPrintIn(cur().category));
+      const warn = dpi < 150;
+      dpiBadge.hidden = false;
+      dpiBadge.textContent = `≈ ${dpi} DPI · ${warn ? 'low — larger file recommended' : 'print ready'}`;
+      dpiBadge.classList.toggle('is-warn', warn);
+    }
+
+    function handleArtFile(file) {
+      if (!file) return;
+      if (!file.type.startsWith('image/')) { toast('Please choose a PNG, JPG or SVG image'); return; }
+      if (file.size > 1.5 * 1024 * 1024) { toast('File is too large — keep it under 1.5 MB'); return; }
+      if (artInput) artInput.value = '';
+      const reader = new FileReader();
+      reader.onload = async () => {
+        pushHistory();
+        const original = reader.result;
+        state.artName = file.name;
+        state.artOriginal = original;
+        state.art = original;
+        state.artKeyed = false;
+        state.layers = state.layers.map((l) => (l.id === 'art' ? { ...l, visible: true, locked: false } : l));
+        state.activeLayer = 'art';
+        renderAll();
+        autoSave();
+        if (keyToggle) { keyToggle.disabled = true; keyToggle.textContent = 'Keying…'; }
+        state.art = await keyArtwork(original);
+        state.artKeyed = state.art !== original;
+        renderAll();
+        autoSave();
+        toast(state.artKeyed ? 'Background keyed' : 'Artwork added');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // ---- undo / redo ----
+    let history = [];
+    let future = [];
+    function snapshot() {
+      return JSON.stringify({
+        text: state.text, art: state.art, artName: state.artName, artOriginal: state.artOriginal || null,
+        artKeyed: state.artKeyed, slug: state.slug, size: state.size, qty: state.qty,
+        design: { ...state.design },
+        layers: state.layers.map((l) => ({ ...l })), activeLayer: state.activeLayer,
+        view: state.view, flipH: state.flipH, flipV: state.flipV,
+      });
+    }
+    function renderUndoButtons() {
+      if (undoBtn) undoBtn.disabled = !history.length;
+      if (redoBtn) redoBtn.disabled = !future.length;
+    }
+    function pushHistory(override) {
+      history.push(override || snapshot());
+      if (history.length > 30) history.shift();
+      future = [];
+      renderUndoButtons();
+    }
+    function applySnapshot(snap) {
+      const data = typeof snap === 'string' ? JSON.parse(snap) : snap;
+      state.text = data.text || '';
+      state.art = data.art || null;
+      state.artName = data.artName || '';
+      state.artOriginal = data.artOriginal || null;
+      state.artKeyed = !!data.artKeyed;
+      state.slug = data.slug || state.slug;
+      state.size = data.size || null;
+      state.qty = data.qty || state.qty;
+      state.design = { ...defaultDesign(), ...data.design };
+      state.layers = Array.isArray(data.layers) && data.layers.length >= 2
+        ? data.layers.map((l) => ({ ...l }))
+        : defaultLayers(state.art, state.text);
+      state.activeLayer = data.activeLayer || (state.art ? 'art' : 'text');
+      state.view = data.view === 'flat' ? 'flat' : 'mockup';
+      state.flipH = !!data.flipH;
+      state.flipV = !!data.flipV;
+      if (!state.layers.find((l) => l.id === state.activeLayer)) state.activeLayer = state.layers[0].id;
+      renderAll();
+      autoSave();
+    }
+    function undo() { if (!history.length) return; future.push(snapshot()); applySnapshot(history.pop()); renderUndoButtons(); }
+    function redo() { if (!future.length) return; history.push(snapshot()); applySnapshot(future.pop()); renderUndoButtons(); }
 
     // ---- keyboard nudge (accessibility) ----
     function bindNudge(el) {
@@ -527,10 +778,12 @@
         e.preventDefault();
         const step = e.shiftKey ? 10 : 1;
         const d = state.design;
+        const snap = snapshot();
         if (e.key === "ArrowLeft") d.x -= step;
         if (e.key === "ArrowRight") d.x += step;
         if (e.key === "ArrowUp") d.y -= step;
         if (e.key === "ArrowDown") d.y += step;
+        pushHistory(snap);
         applyDesign();
         autoSave();
       });
@@ -538,13 +791,75 @@
     bindNudge(artOverlay);
     bindNudge(textOverlay);
 
+    // ---- rotate + scale handles ----
+    function bindHandles() {
+      if (handleRotate) handleRotate.addEventListener("pointerdown", (e) => {
+        const el = activeLayerEl();
+        if (!el) return;
+        e.preventDefault();
+        const snap = snapshot();
+        const r = el.getBoundingClientRect();
+        const cx = r.left + r.width / 2;
+        const cy = r.top + r.height / 2;
+        const startAngle = Math.atan2(e.clientY - cy, e.clientX - cx);
+        const baseRot = state.design.rot;
+        try { handleRotate.setPointerCapture(e.pointerId); } catch {}
+        const move = (ev) => {
+          const ang = Math.atan2(ev.clientY - cy, ev.clientX - cx);
+          let deg = baseRot + ((ang - startAngle) * 180) / Math.PI;
+          deg = ((deg % 360) + 360) % 360;
+          const snapTarget = Math.round(deg / 45) * 45;
+          if (Math.abs(deg - snapTarget) < 4) deg = snapTarget;
+          state.design.rot = Math.round(deg);
+          applyDesign();
+        };
+        const up = () => {
+          window.removeEventListener("pointermove", move);
+          window.removeEventListener("pointerup", up);
+          pushHistory(snap);
+          autoSave();
+        };
+        window.addEventListener("pointermove", move);
+        window.addEventListener("pointerup", up);
+      });
+      if (handleScale) handleScale.addEventListener("pointerdown", (e) => {
+        const el = activeLayerEl();
+        if (!el) return;
+        e.preventDefault();
+        const snap = snapshot();
+        const r = el.getBoundingClientRect();
+        const cx = r.left + r.width / 2;
+        const cy = r.top + r.height / 2;
+        const baseScale = state.design.scale;
+        const baseLen = Math.hypot(e.clientX - cx, e.clientY - cy) || 1;
+        try { handleScale.setPointerCapture(e.pointerId); } catch {}
+        const move = (ev) => {
+          const len = Math.hypot(ev.clientX - cx, ev.clientY - cy);
+          const newScale = Math.max(0.35, Math.min(3.2, baseScale * (len / baseLen)));
+          state.design.scale = Math.round(newScale * 100) / 100;
+          applyDesign();
+        };
+        const up = () => {
+          window.removeEventListener("pointermove", move);
+          window.removeEventListener("pointerup", up);
+          pushHistory(snap);
+          autoSave();
+        };
+        window.addEventListener("pointermove", move);
+        window.addEventListener("pointerup", up);
+      });
+    }
+    bindHandles();
+    window.addEventListener("resize", () => layoutHandles());
+
     function bindDrag(el) {
       if (!el) return;
       let drag = null;
       el.addEventListener("pointerdown", (e) => {
         if (el.classList && el.classList.contains("is-nameplate")) return;
         if (e.pointerType === "mouse" && e.button !== 0) return;
-        drag = { startX: e.clientX, startY: e.clientY, baseX: state.design.x, baseY: state.design.y };
+        drag = { startX: e.clientX, startY: e.clientY, baseX: state.design.x, baseY: state.design.y, snapshot: snapshot() };
+        state.activeLayer = el === artOverlay ? 'art' : 'text';
         try { el.setPointerCapture(e.pointerId); } catch {}
         if (mockupWrap) mockupWrap.classList.add("is-dragging");
         e.preventDefault();
@@ -560,6 +875,7 @@
       });
       const end = () => {
         if (!drag) return;
+        const dragSnap = drag.snapshot;
         drag = null;
         if (mockupWrap) mockupWrap.classList.remove("is-dragging");
         if (state.design.grid) {
@@ -568,6 +884,8 @@
           settleSnap(el);
           applyDesign();
         }
+        pushHistory(dragSnap);
+        renderLayers();
         autoSave();
       };
       el.addEventListener("pointerup", end);
@@ -799,10 +1117,12 @@
     }
 
     function renderStep() {
-      steps.forEach((li, i) => {
+      steps.forEach((btn, i) => {
         const n = i + 1;
-        li.classList.toggle("is-active", n === state.step);
-        li.classList.toggle("is-done", n < state.step);
+        btn.classList.toggle("is-active", n === state.step);
+        btn.classList.toggle("is-done", n < state.step);
+        if (n === state.step) btn.setAttribute("aria-current", "step");
+        else btn.removeAttribute("aria-current");
       });
       stepBodies.forEach((body) => { body.hidden = Number(body.dataset.studioStepBody) !== state.step; });
     }
@@ -813,6 +1133,14 @@
       if (subEl) subEl.textContent = state.step === 1 ? "Pick a product, then upload artwork or add text." : state.step === 2 ? "Add to your order — bulk discounts kick in at scale." : "Check everything over, then add to cart.";
       if (nextBtn) nextBtn.textContent = state.step === 3 ? "Add to cart →" : "Next →";
     }
+    function syncViewSeg() {
+      viewBtns.forEach((v) => {
+        const on = v.dataset.studioView === state.view;
+        v.classList.toggle("is-active", on);
+        v.setAttribute("aria-pressed", String(on));
+      });
+    }
+
     function renderStage() {
       const p = cur();
       // Show the blank product image (no branding, no mockups over it) so the
@@ -839,6 +1167,10 @@
         artNameEl.textContent = state.artName ? `Uploaded · ${state.artName}` : "";
         artNameEl.hidden = !state.artName;
       }
+      if (studio) studio.classList.toggle("is-flat", state.view === "flat");
+      syncViewSeg();
+      renderLayers();
+      updateDpiBadge();
       applyDesign();
     }
     function renderPanel() {
@@ -850,8 +1182,8 @@
       if (state.step === 1) {
         if (textInput && textInput.value !== state.text) textInput.value = state.text;
       }
+      if (qtyNum && qtyNum.value !== String(state.qty)) qtyNum.value = String(state.qty);
       if (state.step === 2) {
-        if (qtyNum && qtyNum.value !== String(state.qty)) qtyNum.value = state.qty;
         if (bulkEl) {
           const tiers = p.bulkTiers || [];
           const next = tiers.find((t) => state.qty < t.minQty);
@@ -901,28 +1233,234 @@
       renderAll();
     }
     function toolClick(tool) {
-      const map = { product: 1, design: 1, quantity: 2, review: 3 };
-      goStep(map[tool] || 1);
+      if (tool === 'uploads') {
+        activeRail(tool);
+        artInput && artInput.click();
+        return;
+      }
+      if (tool === 'text') {
+        activeRail(tool);
+        textInput && textInput.focus();
+        return;
+      }
+      if (tool === 'quick') {
+        activeRail(tool);
+        if (quickPop) quickPop.hidden = !quickPop.hidden;
+        return;
+      }
+      if (tool === 'patterns' || tool === 'clipart' || tool === 'stock') {
+        toast('Coming soon — the asset library is on the way');
+        return;
+      }
+      goStep(1);
+      toolBtns.forEach((b) => b.classList.toggle("is-lit", b.dataset.studioTool === tool));
+    }
+    function activeRail(tool) {
       toolBtns.forEach((b) => b.classList.toggle("is-lit", b.dataset.studioTool === tool));
     }
 
     // ---- events ----
     productSelect?.addEventListener("change", () => {
+      pushHistory();
       state.slug = productSelect.value;
       state.size = null;
       renderAll();
       autoSave();
     });
-    textInput?.addEventListener("input", () => { state.text = textInput.value; renderAll(); autoSave(); });
-    sizeSelect?.addEventListener("change", () => { state.size = sizeSelect.value; renderAll(); autoSave(); });
-    qtyNum?.addEventListener("change", () => { state.qty = Math.max(1, Number(qtyNum.value) || 1); renderAll(); autoSave(); });
-    $("[data-studio-qty-minus]", studio)?.addEventListener("click", () => { state.qty = Math.max(1, state.qty - 1); renderAll(); autoSave(); });
-    $("[data-studio-qty-plus]", studio)?.addEventListener("click", () => { state.qty += 1; renderAll(); autoSave(); });
+    textInput?.addEventListener("input", () => {
+      state.text = textInput.value;
+      const textLayer = state.layers.find((l) => l.id === 'text');
+      if (textLayer && textInput.value.trim()) textLayer.visible = true;
+      if (!state.art && textInput.value.trim()) state.activeLayer = 'text';
+      renderAll();
+      autoSave();
+    });
+    sizeSelect?.addEventListener("change", () => {
+      pushHistory();
+      state.size = sizeSelect.value;
+      renderAll();
+      autoSave();
+    });
+    qtyNum?.addEventListener("change", () => {
+      pushHistory();
+      state.qty = Math.max(1, Number(qtyNum.value) || 1);
+      renderAll();
+      autoSave();
+    });
+    $("[data-studio-qty-minus]", studio)?.addEventListener("click", () => {
+      pushHistory();
+      state.qty = Math.max(1, state.qty - 1);
+      renderAll();
+      autoSave();
+    });
+    $("[data-studio-qty-plus]", studio)?.addEventListener("click", () => {
+      pushHistory();
+      state.qty += 1;
+      renderAll();
+      autoSave();
+    });
+    steps?.forEach((btn) => btn?.addEventListener("click", () => {
+      const n = Number(btn.dataset.studioStep);
+      if (n) { state.step = n; renderAll(); }
+    }));
+
+    nextBtn?.addEventListener("click", nextStep);
+    saveBtn?.addEventListener("click", saveDesign);
+    publishBtn?.addEventListener("click", () => {
+      const p = cur();
+      addToCart(state.slug, state.qty, { size: sizeFor(p), name: p.name });
+      toast("Design published — added to your cart");
+    });
+
+    toolBtns.forEach((b) => b.addEventListener("click", () => toolClick(b.dataset.studioTool)));
+    viewBtns.forEach((b) => b.addEventListener("click", () => {
+      pushHistory();
+      state.view = b.dataset.studioView === 'flat' ? 'flat' : 'mockup';
+      viewBtns.forEach((v) => {
+        const on = v === b;
+        v.classList.toggle("is-active", on);
+        v.setAttribute("aria-pressed", String(on));
+      });
+      renderAll();
+      autoSave();
+    }));
+    areaBtns.forEach((b) => b.addEventListener("click", () => {
+      if (b.disabled) return;
+      areaBtns.forEach((a) => {
+        const on = a === b;
+        a.classList.toggle("is-active", on);
+        a.setAttribute("aria-pressed", String(on));
+      });
+    }));
+
+    undoBtn?.addEventListener("click", undo);
+    redoBtn?.addEventListener("click", redo);
+    flipHBtn?.addEventListener("click", () => { pushHistory(); state.flipH = !state.flipH; applyDesign(); autoSave(); });
+    flipVBtn?.addEventListener("click", () => { pushHistory(); state.flipV = !state.flipV; applyDesign(); autoSave(); });
+    alignBtn?.addEventListener("click", () => { pushHistory(); state.design.x = 0; state.design.y = 0; applyDesign(); autoSave(); });
+    replaceBtn?.addEventListener("click", () => artInput?.click());
+    uploadTrigger?.addEventListener("click", () => artInput?.click());
+    dropzone?.addEventListener("click", () => artInput?.click());
+
+    quickChips.forEach((chip) => chip.addEventListener("click", () => {
+      pushHistory();
+      state.text = chip.dataset.quickPreset || "";
+      if (textInput) textInput.value = state.text;
+      const textLayer = state.layers.find((l) => l.id === 'text');
+      if (textLayer) textLayer.visible = true;
+      if (!state.art) state.activeLayer = 'text';
+      if (quickPop) quickPop.hidden = true;
+      renderAll();
+      autoSave();
+    }));
+    if (quickPop) {
+      quickPop.addEventListener("click", (e) => { if (e.target === quickPop) quickPop.hidden = true; });
+    }
+    document.addEventListener("click", (e) => {
+      if (!quickPop || quickPop.hidden) return;
+      if (quickPop.contains(e.target)) return;
+      if (toolBtns.some((b) => b.contains(e.target))) return;
+      quickPop.hidden = true;
+    });
+
+    // Drag & drop artwork onto the stage.
+    if (mockupWrap) {
+      let dragDepth = 0;
+      mockupWrap.addEventListener("dragenter", (e) => { e.preventDefault(); dragDepth += 1; mockupWrap.classList.add("is-drop"); });
+      mockupWrap.addEventListener("dragover", (e) => e.preventDefault());
+      mockupWrap.addEventListener("dragleave", () => { dragDepth = Math.max(0, dragDepth - 1); if (dragDepth === 0) mockupWrap.classList.remove("is-drop"); });
+      mockupWrap.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dragDepth = 0;
+        mockupWrap.classList.remove("is-drop");
+        const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (f) handleArtFile(f);
+      });
+    }
+
+    // Layer list interactions: select, visibility, lock, drag-reorder.
+    if (layerList) {
+      layerList.addEventListener("click", (e) => {
+        const eye = e.target.closest("[data-layer-eye]");
+        const lock = e.target.closest("[data-layer-lock]");
+        const row = e.target.closest(".studio-layer");
+        if (eye) { toggleLayer(eye.dataset.layerEye, "visible"); return; }
+        if (lock) { toggleLayer(lock.dataset.layerLock, "locked"); return; }
+        if (row) { state.activeLayer = row.dataset.layer || state.activeLayer; renderLayers(); applyDesign(); }
+      });
+      let draggedLayer = null;
+      layerList.addEventListener("dragstart", (e) => {
+        const row = e.target.closest(".studio-layer");
+        if (!row) return;
+        draggedLayer = row.dataset.layer;
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("text/plain", draggedLayer);
+        row.classList.add("is-dragging");
+      });
+      layerList.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        const row = e.target.closest(".studio-layer");
+        if (row) row.classList.add("studio-layer-drop");
+      });
+      layerList.addEventListener("dragleave", (e) => {
+        const row = e.target.closest(".studio-layer");
+        if (row) row.classList.remove("studio-layer-drop");
+      });
+      layerList.addEventListener("drop", (e) => {
+        e.preventDefault();
+        const row = e.target.closest(".studio-layer");
+        if (row && draggedLayer && row.dataset.layer !== draggedLayer) moveLayer(draggedLayer, row.dataset.layer);
+        layerList.querySelectorAll(".studio-layer-drop").forEach((el) => el.classList.remove("studio-layer-drop"));
+      });
+      layerList.addEventListener("dragend", () => {
+        draggedLayer = null;
+        layerList.querySelectorAll(".studio-layer-drop").forEach((el) => el.classList.remove("studio-layer-drop"));
+      });
+    }
+
+    // Slider snapshots: capture the pre-drag state on the first input, then
+    // push it on change so undo restores the real start position.
+    let pendingSlider = null;
+    function sliderInput(el, prop, applyFn) {
+      el?.addEventListener("input", () => {
+        if (pendingSlider === null) pendingSlider = snapshot();
+        applyFn();
+      });
+      el?.addEventListener("change", () => {
+        if (pendingSlider) pushHistory(pendingSlider);
+        pendingSlider = null;
+        autoSave();
+      });
+    }
+    sliderInput(scaleInput, "scale", () => { state.design.scale = Number(scaleInput.value) || 1; applyDesign(); });
+    sliderInput(rotateInput, "rot", () => { state.design.rot = Number(rotateInput.value) || 0; applyDesign(); });
+    resetBtn?.addEventListener("click", () => { state.design = defaultDesign(); renderAll(); autoSave(); toast("Design reset"); });
+    safeToggle?.addEventListener("click", () => { state.design.safeZone = !state.design.safeZone; applyDesign(); autoSave(); });
+    clearBtn?.addEventListener("click", () => {
+      pushHistory();
+      state.text = ""; state.art = null; state.artName = "";
+      state.artOriginal = null; state.artKeyed = false;
+      state.design = defaultDesign();
+      state.layers = defaultLayers(null, "");
+      state.activeLayer = "art";
+      state.flipH = false; state.flipV = false;
+      if (textInput) textInput.value = "";
+      if (artInput) artInput.value = "";
+      renderAll();
+      autoSave();
+      toast("Design cleared");
+    });
     gridToggle?.addEventListener("click", () => { state.design.grid = !state.design.grid; applyDesign(); autoSave(); });
     previewBtn?.addEventListener("click", openPreview);
+    artInput?.addEventListener("change", () => {
+      const f = artInput.files && artInput.files[0];
+      if (f) handleArtFile(f);
+    });
+    artOverlay?.addEventListener("load", updateDpiBadge);
     keyToggle?.addEventListener("click", async () => {
       if (!state.art) return;
       if (state.artKeyed) {
+        pushHistory();
         state.art = state.artOriginal || state.art;
         state.artKeyed = false;
         toast("Background restored");
@@ -931,6 +1469,7 @@
           toast("Re-upload the artwork to remove its background");
           return;
         }
+        pushHistory();
         keyToggle.disabled = true;
         keyToggle.textContent = "Keying…";
         state.art = await keyArtwork(state.artOriginal);
@@ -939,49 +1478,6 @@
       }
       renderAll();
       autoSave();
-    });
-    artInput?.addEventListener("change", async () => {
-      const file = artInput.files?.[0];
-      if (!file) return;
-      if (file.size > 1.5 * 1024 * 1024) { toast("File is too large — keep it under 1.5 MB"); return; }
-      const reader = new FileReader();
-      reader.onload = async () => {
-        const original = reader.result;
-        state.artName = file.name;
-        state.artOriginal = original;
-        state.art = original;
-        state.artKeyed = false;
-        renderAll();
-        autoSave();
-        keyToggle.disabled = true;
-        keyToggle.textContent = "Keying…";
-        state.art = await keyArtwork(original);
-        state.artKeyed = state.art !== original;
-        renderAll();
-        autoSave();
-        toast(state.artKeyed ? "Background keyed" : "Artwork added");
-      };
-      reader.readAsDataURL(file);
-    });
-    nextBtn?.addEventListener("click", nextStep);
-    saveBtn?.addEventListener("click", saveDesign);
-    toolBtns.forEach((b) => b.addEventListener("click", () => toolClick(b.dataset.studioTool)));
-    scaleInput?.addEventListener("input", () => { state.design.scale = Number(scaleInput.value) || 1; applyDesign(); });
-    scaleInput?.addEventListener("change", () => autoSave());
-    rotateInput?.addEventListener("input", () => { state.design.rot = Number(rotateInput.value) || 0; applyDesign(); });
-    rotateInput?.addEventListener("change", () => autoSave());
-    centerBtn?.addEventListener("click", () => { state.design.x = 0; state.design.y = 0; applyDesign(); autoSave(); });
-    resetBtn?.addEventListener("click", () => { state.design = defaultDesign(); renderAll(); autoSave(); toast("Design reset"); });
-    safeToggle?.addEventListener("click", () => { state.design.safeZone = !state.design.safeZone; applyDesign(); autoSave(); });
-    clearBtn?.addEventListener("click", () => {
-      state.text = ""; state.art = null; state.artName = "";
-      state.artOriginal = null; state.artKeyed = false;
-      state.design = defaultDesign();
-      if (textInput) textInput.value = "";
-      if (artInput) artInput.value = "";
-      renderAll();
-      autoSave();
-      toast("Design cleared");
     });
 
     renderAll();
