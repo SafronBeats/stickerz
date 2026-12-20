@@ -280,6 +280,53 @@
     sync();
   }
 
+  // ---- builtin asset library (patterns / clipart / stock) ----
+  const NAVY = "#1f3a5f";
+  const ORANGE = "#ff6b2c";
+  function svgUri(body) {
+    return "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">${body}</svg>`);
+  }
+  function patternTile(id, defBody) {
+    return svgUri(`<defs><pattern id="${id}" width="20" height="20" patternUnits="userSpaceOnUse">${defBody}</pattern></defs><rect width="100" height="100" fill="url(#${id})"/>`);
+  }
+
+  const LIBRARIES = {
+    patterns: [
+      { id: "p-stripes", name: "Diagonal stripes", src: svgUri(`<defs><pattern id="s" width="14" height="14" patternTransform="rotate(45)" patternUnits="userSpaceOnUse"><rect width="7" height="14" fill="${NAVY}"/></pattern></defs><rect width="100" height="100" fill="url(#s)"/>`) },
+      { id: "p-dots", name: "Dot grid", src: svgUri(`<defs><pattern id="s" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="9" cy="9" r="3.5" fill="${NAVY}"/></pattern></defs><rect width="100" height="100" fill="url(#s)"/>`) },
+      { id: "p-grid", name: "Grid", src: svgUri(`<defs><pattern id="s" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M0 0.75H25 M0.75 0V25" stroke="${NAVY}" stroke-width="1.5" fill="none"/></pattern></defs><rect width="100" height="100" fill="url(#s)"/>`) },
+      { id: "p-plaid", name: "Plaid", src: svgUri(`<defs><pattern id="s" width="36" height="36" patternUnits="userSpaceOnUse"><rect width="36" height="9" fill="${NAVY}" opacity="0.28"/><rect width="9" height="36" fill="${NAVY}" opacity="0.28"/></pattern></defs><rect width="100" height="100" fill="url(#s)"/>`) },
+      { id: "p-cross", name: "Crosshatch", src: svgUri(`<defs><pattern id="s" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M0 16 L16 0 M0 0 L16 16" stroke="${NAVY}" stroke-width="1.8" opacity="0.5" fill="none"/></pattern></defs><rect width="100" height="100" fill="url(#s)"/>`) },
+      { id: "p-chevron", name: "Chevron", src: svgUri(`<defs><pattern id="s" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M0 17 L12 6 L24 17" fill="none" stroke="${NAVY}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></pattern></defs><rect width="100" height="100" fill="url(#s)"/>`) },
+      { id: "p-polka", name: "Big dots", src: svgUri(`<defs><pattern id="s" width="30" height="30" patternUnits="userSpaceOnUse"><circle cx="15" cy="15" r="6" fill="${NAVY}"/></pattern></defs><rect width="100" height="100" fill="url(#s)"/>`) },
+      { id: "p-wave", name: "Waves", src: svgUri(`<defs><pattern id="s" width="32" height="18" patternUnits="userSpaceOnUse"><path d="M0 9 Q8 0 16 9 T32 9" fill="none" stroke="${ORANGE}" stroke-width="3"/></pattern></defs><rect width="100" height="100" fill="url(#s)"/>`) },
+    ],
+    clipart: [
+      { id: "c-star", name: "Star", src: svgUri(`<path d="M50 8 L61.7 35.2 L90.5 36.5 L68.9 56.3 L76.2 86.3 L50 69 L23.8 86.3 L31.1 56.3 L9.5 36.5 L38.3 35.2 Z" fill="${NAVY}"/>`) },
+      { id: "c-heart", name: "Heart", src: svgUri(`<path d="M50 88 C20 64 10 45 10 30 C10 18 17 12 26 12 C36 12 44 18 50 28 C56 18 64 12 74 12 C83 12 90 18 90 30 C90 45 80 64 50 88 Z" fill="${NAVY}"/>`) },
+      { id: "c-bolt", name: "Lightning bolt", src: svgUri(`<path d="M56 4 L18 56 L42 56 L36 96 L78 42 L52 42 Z" fill="${ORANGE}"/>`) },
+      { id: "c-trophy", name: "Trophy", src: svgUri(`<path d="M28 24 H14 C14 40 22 46 28 46" fill="none" stroke="${NAVY}" stroke-width="5"/><path d="M72 24 H86 C86 40 78 46 72 46" fill="none" stroke="${NAVY}" stroke-width="5"/><path d="M28 14 H72 V38 C72 56 62 66 50 67 C38 66 28 56 28 38 Z" fill="${NAVY}"/><rect x="46" y="66" width="8" height="8" fill="${NAVY}"/><rect x="34" y="74" width="32" height="10" rx="3" fill="${NAVY}"/>`) },
+      { id: "c-coffee", name: "Coffee", src: svgUri(`<path d="M36 16 C32 24 40 26 36 34" fill="none" stroke="${NAVY}" stroke-width="3.5" stroke-linecap="round"/><path d="M52 16 C48 24 56 26 52 34" fill="none" stroke="${NAVY}" stroke-width="3.5" stroke-linecap="round"/><path d="M16 36 H64 V58 C64 74 53 80 38 80 C23 80 16 74 16 58 Z" fill="${ORANGE}"/><path d="M64 40 H74 C82 40 82 54 70 54 H64" fill="none" stroke="${NAVY}" stroke-width="5"/><rect x="12" y="82" width="60" height="7" rx="3.5" fill="${NAVY}"/>`) },
+      { id: "c-rocket", name: "Rocket", src: svgUri(`<path d="M42 66 L50 88 L58 66 Z" fill="${ORANGE}"/><path d="M38 58 L22 74 H40 Z" fill="${NAVY}"/><path d="M62 58 L78 74 H60 Z" fill="${NAVY}"/><path d="M50 4 C66 18 70 42 62 62 L38 62 C30 42 34 18 50 4 Z" fill="${NAVY}"/><circle cx="50" cy="30" r="7" fill="#fff"/>`) },
+      { id: "c-crown", name: "Crown", src: svgUri(`<path d="M18 64 L12 24 L34 40 L50 16 L66 40 L88 24 L82 64 Z" fill="${NAVY}"/><circle cx="50" cy="16" r="5" fill="${ORANGE}"/><circle cx="12" cy="24" r="4" fill="${ORANGE}"/><circle cx="88" cy="24" r="4" fill="${ORANGE}"/><rect x="16" y="66" width="68" height="10" rx="3" fill="${NAVY}"/>`) },
+      { id: "c-flag", name: "Flag", src: svgUri(`<rect x="24" y="10" width="6" height="78" rx="3" fill="${NAVY}"/><circle cx="27" cy="10" r="5" fill="${NAVY}"/><path d="M30 16 H74 L58 33 H30 Z" fill="${ORANGE}"/>`) },
+      { id: "c-flower", name: "Flower", src: svgUri(`<circle cx="50" cy="28" r="12" fill="${ORANGE}"/><circle cx="71" cy="45" r="12" fill="${ORANGE}"/><circle cx="64" cy="71" r="12" fill="${ORANGE}"/><circle cx="36" cy="71" r="12" fill="${ORANGE}"/><circle cx="29" cy="45" r="12" fill="${ORANGE}"/><circle cx="50" cy="49" r="9" fill="${NAVY}"/>`) },
+      { id: "c-moon", name: "Moon", src: svgUri(`<path d="M66 12 A38 38 0 1 0 66 88 A30 30 0 0 1 66 12 Z" fill="${NAVY}"/>`) },
+      { id: "c-shield", name: "Shield", src: svgUri(`<path d="M50 8 L86 20 V48 C86 68 71 82 50 92 C29 82 14 68 14 48 V20 Z" fill="${NAVY}"/><path d="M33 50 L45 62 L70 37" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`) },
+      { id: "c-balloon", name: "Balloon", src: svgUri(`<path d="M50 66 C42 78 58 84 50 94" fill="none" stroke="${NAVY}" stroke-width="3" stroke-linecap="round"/><path d="M45 62 L50 70 L55 62 Z" fill="${NAVY}"/><ellipse cx="50" cy="36" rx="24" ry="30" fill="${ORANGE}"/><ellipse cx="41" cy="26" rx="6" ry="10" fill="#fff" opacity=".55" transform="rotate(-18 41 26)"/>`) },
+    ],
+    stock: [
+      { id: "s-sunset", name: "Sunset", src: svgUri(`<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a3d"/><stop offset="1" stop-color="#4338ca"/></linearGradient></defs><rect width="100" height="100" rx="10" fill="url(#g)"/><circle cx="52" cy="44" r="20" fill="#fff" opacity=".92"/>`) },
+      { id: "s-ocean", name: "Ocean", src: svgUri(`<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#1e40af"/></linearGradient></defs><rect width="100" height="100" rx="10" fill="url(#g)"/><path d="M0 72 Q25 60 50 72 T100 72 V100 H0 Z" fill="#fff" opacity=".85"/><path d="M0 84 Q25 74 50 84 T100 84 V100 H0 Z" fill="#e0f2fe" opacity=".9"/>`) },
+      { id: "s-dusk", name: "Dusk", src: svgUri(`<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#312e81"/><stop offset="1" stop-color="#f59e0b"/></linearGradient></defs><rect width="100" height="100" rx="10" fill="url(#g)"/><circle cx="50" cy="40" r="15" fill="#fff"/><circle cx="20" cy="26" r="2.2" fill="#fff"/><circle cx="76" cy="22" r="2" fill="#fff"/><circle cx="78" cy="58" r="2" fill="#fff"/><circle cx="24" cy="58" r="2" fill="#fff"/>`) },
+      { id: "s-amber", name: "Amber dune", src: svgUri(`<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbbf24"/><stop offset="1" stop-color="#ea580c"/></linearGradient></defs><rect width="100" height="100" rx="10" fill="url(#g)"/><circle cx="50" cy="42" r="17" fill="#ffedd5"/><path d="M0 78 Q30 66 50 78 T100 78 V100 H0 Z" fill="#7c2d12" opacity=".65"/>`) },
+      { id: "s-mint", name: "Mint", src: svgUri(`<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34d399"/><stop offset="1" stop-color="#0e7490"/></linearGradient></defs><rect width="100" height="100" rx="10" fill="url(#g)"/><path d="M50 26 L57 45 L76 45 L61 58 L66 78 L50 64 L34 78 L39 58 L24 45 L43 45 Z" fill="#fff"/>`) },
+      { id: "s-cosmic", name: "Cosmic", src: svgUri(`<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#312e81"/><stop offset="1" stop-color="#020617"/></linearGradient></defs><rect width="100" height="100" rx="10" fill="url(#g)"/><circle cx="34" cy="36" r="9" fill="#fff" opacity=".85"/><circle cx="68" cy="62" r="6" fill="#fff" opacity=".6"/><circle cx="72" cy="30" r="2" fill="#fff"/><circle cx="22" cy="66" r="2" fill="#fff"/><circle cx="52" cy="24" r="1.8" fill="#fff"/>`) },
+      { id: "s-rose", name: "Rose", src: svgUri(`<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fb7185"/><stop offset="1" stop-color="#be123c"/></linearGradient></defs><rect width="100" height="100" rx="10" fill="url(#g)"/><path d="M50 74 C30 62 24 52 24 40 C24 31 30 26 38 26 C43 26 47 29 50 33 C53 29 57 26 62 26 C70 26 76 31 76 40 C76 52 70 62 50 74 Z" fill="#fff"/>`) },
+      { id: "s-desert", name: "Desert", src: svgUri(`<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdba74"/><stop offset="1" stop-color="#c2410c"/></linearGradient></defs><rect width="100" height="100" rx="10" fill="url(#g)"/><circle cx="66" cy="34" r="10" fill="#fff7ed"/><path d="M0 76 Q35 62 60 76 T100 78 V100 H0 Z" fill="#7c2d12" opacity=".75"/>`) },
+    ],
+  };
+
   // ---------- Studio ----------
   function initStudio() {
     const studio = $("[data-studio]");
@@ -304,6 +351,7 @@
       artName: "",
       artOriginal: null,
       artKeyed: false,
+      artSource: null, // "upload" | "asset" | null
       size: null,
       qty: 10,
       design: defaultDesign(),
@@ -332,6 +380,7 @@
       state.qty = typeof state.saved.qty === "number" && state.saved.qty >= 1 ? state.saved.qty : state.qty;
       if (state.saved.design) state.design = { ...defaultDesign(), ...state.saved.design };
       state.artKeyed = !!state.saved.artKeyed;
+      state.artSource = state.saved.artSource === 'asset' ? 'asset' : (state.art ? 'upload' : null);
       state.layers = defaultLayers(state.art, state.text).map((dl) => ({
         ...dl,
         ...(Array.isArray(state.saved.layers) ? state.saved.layers.find((l) => l.id === dl.id) || {} : {}),
@@ -457,7 +506,7 @@
       try {
         localStorage.setItem("mm_studio_v1", JSON.stringify({
           slug: state.slug, text: state.text, art: state.art, artName: state.artName,
-          artOriginal: state.artOriginal || null, artKeyed: state.artKeyed,
+          artOriginal: state.artOriginal || null, artKeyed: state.artKeyed, artSource: state.artSource,
           size: sizeFor(cur()), qty: state.qty, design: { ...state.design },
           view: state.view, flipH: state.flipH, flipV: state.flipV,
           layers: state.layers.map((l) => ({ ...l })), activeLayer: state.activeLayer,
@@ -580,9 +629,10 @@
       if (artOverlay) artOverlay.classList.toggle("is-keyed", !!state.artKeyed && !!state.art);
       if (keyToggle) {
         const hasArt = !!state.art;
-        keyToggle.disabled = !hasArt;
-        keyToggle.setAttribute("aria-pressed", String(!!state.artKeyed && !!state.art));
-        keyToggle.textContent = state.artKeyed && state.art ? "Background keyed" : "Remove background";
+        const isBuiltin = state.artSource === 'asset';
+        keyToggle.disabled = !hasArt || isBuiltin;
+        keyToggle.setAttribute("aria-pressed", String(!!state.artKeyed && !!state.art && !isBuiltin));
+        keyToggle.textContent = isBuiltin ? "Built-in asset" : (state.artKeyed && state.art ? "Background keyed" : "Remove background");
       }
 
       // Inspector appears once something is on the stage.
@@ -685,8 +735,9 @@
 
     function updateDpiBadge() {
       if (!dpiBadge) return;
+      if (!state.art || state.artSource !== 'upload') { dpiBadge.hidden = true; return; }
       const naturalW = artOverlay ? artOverlay.naturalWidth : 0;
-      if (!state.art || !naturalW) { dpiBadge.hidden = true; return; }
+      if (!naturalW) { dpiBadge.hidden = true; return; }
       const dpi = Math.round(naturalW / nominalPrintIn(cur().category));
       const warn = dpi < 150;
       dpiBadge.hidden = false;
@@ -707,6 +758,7 @@
         state.artOriginal = original;
         state.art = original;
         state.artKeyed = false;
+        state.artSource = 'upload';
         state.layers = state.layers.map((l) => (l.id === 'art' ? { ...l, visible: true, locked: false } : l));
         state.activeLayer = 'art';
         renderAll();
@@ -727,7 +779,7 @@
     function snapshot() {
       return JSON.stringify({
         text: state.text, art: state.art, artName: state.artName, artOriginal: state.artOriginal || null,
-        artKeyed: state.artKeyed, slug: state.slug, size: state.size, qty: state.qty,
+        artKeyed: state.artKeyed, artSource: state.artSource, slug: state.slug, size: state.size, qty: state.qty,
         design: { ...state.design },
         layers: state.layers.map((l) => ({ ...l })), activeLayer: state.activeLayer,
         view: state.view, flipH: state.flipH, flipV: state.flipV,
@@ -750,6 +802,7 @@
       state.artName = data.artName || '';
       state.artOriginal = data.artOriginal || null;
       state.artKeyed = !!data.artKeyed;
+      state.artSource = data.artSource === 'asset' ? 'asset' : (state.art ? 'upload' : null);
       state.slug = data.slug || state.slug;
       state.size = data.size || null;
       state.qty = data.qty || state.qty;
@@ -988,6 +1041,91 @@
       return [...sameCat, ...sameSupplier, ...rest].slice(0, n);
     }
 
+    // ---- builtin asset library ----
+    let libraryOverlay = null;
+    let libraryTrigger = null;
+
+    function closeLibrary() {
+      if (!libraryOverlay) return;
+      const overlay = libraryOverlay;
+      libraryOverlay = null;
+      const trigger = libraryTrigger;
+      libraryTrigger = null;
+      overlay.remove();
+      if (trigger && trigger.focus) trigger.focus();
+    }
+
+    function openLibrary(tool) {
+      const items = LIBRARIES[tool];
+      if (!items) return;
+      closePreview();
+      libraryTrigger = toolBtns.find((b) => b.dataset.studioTool === tool) || null;
+      const title = tool === 'patterns' ? 'Patterns' : tool === 'clipart' ? 'Clipart' : 'Stock assets';
+      const overlay = document.createElement("div");
+      overlay.className = "studio-library";
+      overlay.setAttribute("role", "dialog");
+      overlay.setAttribute("aria-modal", "true");
+      overlay.setAttribute("aria-label", `${title} — asset library`);
+      overlay.innerHTML = `
+        <div class="studio-library-card">
+          <div class="studio-library-head">
+            <h2 class="studio-library-title" id="studio-library-title">${title}</h2>
+            <button type="button" class="studio-library-close" data-studio-library-close aria-label="Close library">Close</button>
+          </div>
+          <div class="studio-library-grid" data-studio-library-grid role="list">
+            ${items.map((a) => `<button type="button" class="studio-library-item" role="listitem" data-library-item="${escapeHtml(a.id)}" aria-label="${escapeHtml(a.name)}">
+              <img class="studio-library-thumb" src="${a.src}" alt="" loading="lazy" />
+              <span class="studio-library-item-name">${escapeHtml(a.name)}</span>
+            </button>`).join("")}
+          </div>
+          <p class="studio-library-foot">Click an asset to replace the artwork</p>
+        </div>`;
+      document.body.appendChild(overlay);
+      libraryOverlay = overlay;
+
+      const closeBtn = overlay.querySelector("[data-studio-library-close]");
+      closeBtn.addEventListener("click", () => closeLibrary());
+      overlay.addEventListener("click", (e) => { if (e.target === overlay) closeLibrary(); });
+      overlay.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") { closeLibrary(); return; }
+        if (e.key === "Tab") {
+          const focusables = overlay.querySelectorAll("button");
+          if (focusables.length < 2) return;
+          const first = focusables[0], last = focusables[focusables.length - 1];
+          if (e.shiftKey && document.activeElement === first) { last.focus(); e.preventDefault(); }
+          else if (!e.shiftKey && document.activeElement === last) { first.focus(); e.preventDefault(); }
+        }
+      });
+
+      overlay.querySelector("[data-studio-library-grid]").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-library-item]");
+        if (!btn) return;
+        const asset = items.find((a) => a.id === btn.dataset.libraryItem);
+        if (asset) useAsset(tool, asset);
+      });
+
+      const first = overlay.querySelector("[data-library-item]");
+      if (first) first.focus();
+    }
+
+    function useAsset(tool, asset) {
+      pushHistory();
+      state.art = asset.src;
+      state.artName = asset.name;
+      state.artOriginal = asset.src;
+      state.artKeyed = true; // builtins are already clean — no keying pass needed
+      state.artSource = 'asset';
+      state.layers = state.layers.map((l) => (l.id === 'art' ? { ...l, visible: true, locked: false } : l));
+      state.activeLayer = 'art';
+      closeLibrary();
+      activeRail(tool);
+      renderAll();
+      autoSave();
+      toast(`${asset.name} applied — replacing the artwork`);
+      const art = activeLayerEl();
+      if (art && art.focus) art.focus();
+    }
+
     function closePreview() {
       if (!previewOverlay) return;
       const overlay = previewOverlay;
@@ -1164,7 +1302,8 @@
         textOverlay.hidden = true;
       }
       if (artNameEl) {
-        artNameEl.textContent = state.artName ? `Uploaded · ${state.artName}` : "";
+        const prefix = state.artSource === 'asset' ? 'Library' : 'Uploaded';
+        artNameEl.textContent = state.artName ? `${prefix} · ${state.artName}` : "";
         artNameEl.hidden = !state.artName;
       }
       if (studio) studio.classList.toggle("is-flat", state.view === "flat");
@@ -1196,7 +1335,9 @@
       }
       if (state.step === 3) {
         const designLabel = state.art
-          ? (state.text ? `Uploaded artwork + “${state.text}”` : "Uploaded artwork")
+          ? (state.artSource === 'asset'
+            ? `Library · ${state.artName}`
+            : (state.text ? `Uploaded artwork + “${state.text}”` : "Uploaded artwork"))
           : (state.text || "Untitled design");
         if (reviewEls.product) reviewEls.product.textContent = p.name;
         if (reviewEls.size) reviewEls.size.textContent = size;
@@ -1249,7 +1390,8 @@
         return;
       }
       if (tool === 'patterns' || tool === 'clipart' || tool === 'stock') {
-        toast('Coming soon — the asset library is on the way');
+        activeRail(tool);
+        openLibrary(tool);
         return;
       }
       goStep(1);
@@ -1451,7 +1593,7 @@
       toast("Design cleared");
     });
     gridToggle?.addEventListener("click", () => { state.design.grid = !state.design.grid; applyDesign(); autoSave(); });
-    previewBtn?.addEventListener("click", openPreview);
+    previewBtn?.addEventListener("click", () => { closeLibrary(); openPreview(); });
     artInput?.addEventListener("change", () => {
       const f = artInput.files && artInput.files[0];
       if (f) handleArtFile(f);
