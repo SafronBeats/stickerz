@@ -360,6 +360,8 @@
       view: 'mockup',
       flipH: false,
       flipV: false,
+      area: 'front', // the active print area (front/back/sleeves/inside neck)
+      areas: {}, // per-area snapshots — one per print area this product offers
       saved: null,
     };
 
@@ -389,15 +391,129 @@
       state.view = state.saved.view === 'flat' ? 'flat' : 'mockup';
       state.flipH = !!state.saved.flipH;
       state.flipV = !!state.saved.flipV;
+      state.areas = (state.saved.areas && typeof state.saved.areas === "object") ? state.saved.areas : {};
+      // Restore the saved area, clamped to the areas this product offers.
+      state.area = state.saved.area || "front";
+      const savedAreasList = currentAreas();
+      if (!savedAreasList.some((a) => a.key === state.area)) state.area = savedAreasList[0].key;
+      const savedSnap = (state.areas[state.slug] || {})[state.area];
+      if (savedSnap) restoreFlatFrom(savedSnap);
     }
+
     // Explicit ?product= URL param wins over the saved state — a user clicking
     // "Open in Design Studio" from a product page means to design that product.
     // The saved design (text, artwork, position, size reset) is kept.
+    // Resolve the active area for the (possibly explicit) product: flush the
+    // previous product's active area, clamp to the areas the new product
+    // offers, restore that area's snapshot, or keep the flat design (the saved
+    // design, on an explicit "Open in Design Studio" switch).
     if (data.initial.explicit && data.initial.slug) {
+      flushActiveArea();
       state.slug = data.initial.slug;
       state.size = null;
+      const areas = currentAreas();
+      const target = areas.some((a) => a.key === state.area) ? state.area : areas[0].key;
+      state.area = target;
+      const snap = currentAreasMap()[target];
+      if (snap) restoreFlatFrom(snap);
+      else currentAreasMap()[target] = snapshotArea(target);
     }
     if (!state.layers.find((l) => l.id === state.activeLayer)) state.activeLayer = state.layers[0].id;
+
+    // ---- print-area helpers ──────────────────────────────────────────────
+    // Every product carries printAreas: [{ key, label, box }] — one entry per
+    // area the product offers (e.g. the sweater: front, back, left/right
+    // sleeve, inside neck). The stage renders the ACTIVE area's box; the flat
+    // state (text, art, design, layers, flips) always holds the active area's
+    // values. Per-product, per-area snapshots live in state.areas —
+    // { [slug]: { [areaKey]: snapshot } }.
+    function currentAreas() {
+      const p = cur();
+      const list = p && Array.isArray(p.printAreas) && p.printAreas.length
+        ? p.printAreas
+        : [{ key: "front", label: "Front", box: p?.designArea || DEFAULT_DESIGN_AREA }];
+      return list;
+    }
+    function currentAreasMap() {
+      if (!state.areas[state.slug]) state.areas[state.slug] = {};
+      return state.areas[state.slug];
+    }
+    function areaLabel() {
+      const a = currentAreas().find((a) => a.key === state.area);
+      return a ? a.label : "Front";
+    }
+    function snapshotArea(key) {
+      return {
+        text: state.text, art: state.art, artName: state.artName, artOriginal: state.artOriginal || null,
+        artKeyed: state.artKeyed, artSource: state.artSource,
+        design: { ...state.design },
+        layers: state.layers.map((l) => ({ ...l })), activeLayer: state.activeLayer,
+        flipH: state.flipH, flipV: state.flipV,
+      };
+    }
+    function flushActiveArea() {
+      currentAreasMap()[state.area] = snapshotArea(state.area);
+    }
+    function restoreFlatFrom(snap) {
+      state.text = snap.text || "";
+      state.art = snap.art || null;
+      state.artName = snap.artName || "";
+      state.artOriginal = snap.artOriginal || null;
+      state.artKeyed = !!snap.artKeyed;
+      state.artSource = snap.artSource || (state.art ? "upload" : null);
+      state.flipH = !!snap.flipH;
+      state.flipV = !!snap.flipV;
+      state.design = { ...defaultDesign(), ...(snap.design || {}) };
+      state.layers = Array.isArray(snap.layers) && snap.layers.length >= 2
+        ? snap.layers.map((l) => ({ ...l }))
+        : defaultLayers(state.art, state.text);
+      state.activeLayer = snap.activeLayer || (state.art ? "art" : "text");
+      if (!state.layers.find((l) => l.id === state.activeLayer)) state.activeLayer = state.layers[0].id;
+    }
+    function setArea(key) {
+      const areas = currentAreas();
+      const target = areas.some((a) => a.key === key) ? key : areas[0].key;
+      if (target === state.area) { renderAreaButtons(); return; }
+      flushActiveArea();
+      state.area = target;
+      const snap = currentAreasMap()[target];
+      if (snap) restoreFlatFrom(snap);
+      else {
+        // Fresh area — defaults.
+        state.text = ""; state.art = null; state.artName = ""; state.artOriginal = null;
+        state.artKeyed = false; state.artSource = null; state.flipH = false; state.flipV = false;
+        state.design = defaultDesign();
+        state.layers = defaultLayers(null, "");
+        state.activeLayer = "art";
+      }
+      renderAreaButtons();
+      renderAll();
+      persist(true); // save the switch immediately — a quick reload restores the right area
+      autoSave();
+    }
+    function renderAreaButtons() {
+      const seg = $("[data-studio-area-group]", studio);
+      if (!seg) return;
+      // One delegated listener for the lifecycle of the seg — buttons are
+      // recreated as areas/active states change, the container is not.
+      if (!seg.dataset.bound) {
+        seg.dataset.bound = "1";
+        seg.addEventListener("click", (e) => {
+          const btn = e.target.closest("[data-studio-area]");
+          if (!btn || btn.disabled) return;
+          setArea(btn.dataset.studioArea);
+        });
+      }
+      const areas = currentAreas();
+      const html = areas.map((a) => {
+        const on = a.key === state.area;
+        return `<button type="button" data-studio-area="${a.key}" class="${on ? "is-active" : ""}" aria-pressed="${on}">${escapeHtml(a.label)}</button>`;
+      }).join("");
+      if (seg.dataset.lastHtml !== html) {
+        seg.dataset.lastHtml = html;
+        seg.innerHTML = html;
+      }
+    }
 
     const productSelect = $("[data-studio-product]", studio);
     const textInput = $("[data-studio-text]", studio);
@@ -455,7 +571,6 @@
     const redoBtn = $("[data-studio-redo]", studio);
     const publishBtn = $("[data-studio-publish]", studio);
     const viewBtns = $$("[data-studio-view]", studio);
-    const areaBtns = $$("[data-studio-area]", studio);
     const flipHBtn = $("[data-studio-flip-h]", studio);
     const flipVBtn = $("[data-studio-flip-v]", studio);
     const alignBtn = $("[data-studio-align]", studio);
@@ -503,9 +618,13 @@
 
     // ---- persistence ----
     function persist(silent) {
+      // Always flush the active area's current flat state into the per-area map
+      // before saving — the map is what gets restored on load.
+      flushActiveArea();
       try {
         localStorage.setItem("mm_studio_v1", JSON.stringify({
-          slug: state.slug, text: state.text, art: state.art, artName: state.artName,
+          slug: state.slug, area: state.area, areas: state.areas,
+          text: state.text, art: state.art, artName: state.artName,
           artOriginal: state.artOriginal || null, artKeyed: state.artKeyed, artSource: state.artSource,
           size: sizeFor(cur()), qty: state.qty, design: { ...state.design },
           view: state.view, flipH: state.flipH, flipV: state.flipV,
@@ -550,14 +669,18 @@
       return Math.abs(s) < 10 ? 0 : s; // magnetic center
     };
     const DEFAULT_DESIGN_AREA = { left: 18, top: 18, width: 64, height: 64 };
-    const designAreaOf = (p) => (p && p.designArea) || DEFAULT_DESIGN_AREA;
+    const designAreaOf = (p, areaKey) => {
+  const areas = p && Array.isArray(p.printAreas) ? p.printAreas : null;
+  const target = areas ? areas.find((a) => a.key === areaKey) : null;
+  return (target && target.box) || (p && p.designArea) || DEFAULT_DESIGN_AREA;
+};
     function layerOf(id) { return state.layers.find((l) => l.id === id) || null; }
     function layerLocked(id) { const l = layerOf(id); return !!l && l.locked; }
     function layerVisible(id) { const l = layerOf(id); return !!l && l.visible; }
 
     function applyDesign() {
       const d = state.design;
-      const area = designAreaOf(cur());
+      const area = designAreaOf(cur(), state.area);
       const areaCx = area.left + area.width / 2;
       const areaCy = area.top + area.height / 2;
       // Flips ride along with rotation/scale inside-out on the local box.
@@ -782,7 +905,7 @@
         artKeyed: state.artKeyed, artSource: state.artSource, slug: state.slug, size: state.size, qty: state.qty,
         design: { ...state.design },
         layers: state.layers.map((l) => ({ ...l })), activeLayer: state.activeLayer,
-        view: state.view, flipH: state.flipH, flipV: state.flipV,
+        view: state.view, flipH: state.flipH, flipV: state.flipV, area: state.area,
       });
     }
     function renderUndoButtons() {
@@ -814,7 +937,13 @@
       state.view = data.view === 'flat' ? 'flat' : 'mockup';
       state.flipH = !!data.flipH;
       state.flipV = !!data.flipV;
+      // Restore the area the snapshot was taken in, clamped to what this
+      // product offers.
+      const areas = currentAreas();
+      state.area = (data.area && areas.some((a) => a.key === data.area)) ? data.area : areas[0].key;
       if (!state.layers.find((l) => l.id === state.activeLayer)) state.activeLayer = state.layers[0].id;
+      // The restored flat state is authoritative for the active area.
+      currentAreasMap()[state.area] = snapshotArea(state.area);
       renderAll();
       autoSave();
     }
@@ -1187,8 +1316,15 @@
       });
       overlay.querySelectorAll("[data-studio-preview-use]").forEach((btn) => {
         btn.addEventListener("click", () => {
+          flushActiveArea();
           state.slug = btn.dataset.studioPreviewUse;
           state.size = null;
+          const areas = currentAreas();
+          const target = areas.some((a) => a.key === state.area) ? state.area : areas[0].key;
+          state.area = target;
+          const snap = currentAreasMap()[target];
+          if (snap) restoreFlatFrom(snap);
+          else currentAreasMap()[target] = snapshotArea(target);
           closePreview();
           renderAll();
           autoSave();
@@ -1201,7 +1337,7 @@
         overlay.querySelectorAll("[data-studio-preview-stage]").forEach((stage, i) => {
           const cardProduct = related[i];
           if (!cardProduct) return;
-          const area = designAreaOf(cardProduct);
+          const area = designAreaOf(cardProduct, state.area);
           const areaCx = area.left + area.width / 2;
           const areaCy = area.top + area.height / 2;
           const w = stage.clientWidth;
@@ -1288,7 +1424,8 @@
         if (mockupImg.getAttribute("src") !== src) mockupImg.src = src;
         if (mockupImg.alt !== p.name) mockupImg.alt = p.name;
       }
-      if (stageTag) stageTag.textContent = `Design area · Printful`;
+      if (stageTag) stageTag.textContent = `${areaLabel()} · ${cur().tag || "Printful"}`;
+      renderAreaButtons();
       if (state.art) {
         artOverlay.src = state.art;
         artOverlay.hidden = false;
@@ -1404,8 +1541,15 @@
     // ---- events ----
     productSelect?.addEventListener("change", () => {
       pushHistory();
+      flushActiveArea();
       state.slug = productSelect.value;
       state.size = null;
+      const areas = currentAreas();
+      const target = areas.some((a) => a.key === state.area) ? state.area : areas[0].key;
+      state.area = target;
+      const snap = currentAreasMap()[target];
+      if (snap) restoreFlatFrom(snap);
+      else currentAreasMap()[target] = snapshotArea(target); // keep the design
       renderAll();
       autoSave();
     });
@@ -1465,14 +1609,6 @@
       });
       renderAll();
       autoSave();
-    }));
-    areaBtns.forEach((b) => b.addEventListener("click", () => {
-      if (b.disabled) return;
-      areaBtns.forEach((a) => {
-        const on = a === b;
-        a.classList.toggle("is-active", on);
-        a.setAttribute("aria-pressed", String(on));
-      });
     }));
 
     undoBtn?.addEventListener("click", undo);
