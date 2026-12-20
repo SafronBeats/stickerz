@@ -289,7 +289,7 @@
     let data;
     try { data = JSON.parse(dataEl.textContent); } catch { return; }
     const CAT = data.products;
-    const defaultDesign = () => ({ x: 0, y: 0, scale: 1, rot: 0, safeZone: false });
+    const defaultDesign = () => ({ x: 0, y: 0, scale: 1, rot: 0, safeZone: false, grid: true });
 
     const state = {
       slug: data.initial.slug,
@@ -297,6 +297,8 @@
       text: "",
       art: null,
       artName: "",
+      artOriginal: null,
+      artKeyed: false,
       size: null,
       qty: 10,
       design: defaultDesign(),
@@ -318,6 +320,7 @@
       state.size = state.saved.size || null;
       state.qty = typeof state.saved.qty === "number" && state.saved.qty >= 1 ? state.saved.qty : state.qty;
       if (state.saved.design) state.design = { ...defaultDesign(), ...state.saved.design };
+      state.artKeyed = !!state.saved.artKeyed;
     }
     // Explicit ?product= URL param wins over the saved state — a user clicking
     // "Open in Design Studio" from a product page means to design that product.
@@ -354,6 +357,10 @@
     const clearBtn = $("[data-studio-clear]", studio);
     const safeZoneEl = $("[data-studio-safe-zone]", studio);
     const artInput = $("[data-studio-art]", studio);
+    const gridEl = $("[data-studio-grid]", studio);
+    const gridToggle = $("[data-studio-grid-toggle]", studio);
+    const previewBtn = $("[data-studio-preview]", studio);
+    const keyToggle = $("[data-studio-key]", studio);
     const reviewEls = {
       product: $("[data-studio-review-product]", studio),
       size: $("[data-studio-review-size]", studio),
@@ -408,6 +415,7 @@
       try {
         localStorage.setItem("mm_studio_v1", JSON.stringify({
           slug: state.slug, text: state.text, art: state.art, artName: state.artName,
+          artKeyed: state.artKeyed,
           size: sizeFor(cur()), qty: state.qty, design: { ...state.design },
         }));
         if (!silent) toast("Design saved");
@@ -443,10 +451,22 @@
     }
 
     // ---- design overlay transforms ----
+    const GRID_STEP = 8; // translation snap step (px)
+    const snapVal = (v) => {
+      const s = Math.round(v / GRID_STEP) * GRID_STEP;
+      return Math.abs(s) < 10 ? 0 : s; // magnetic center
+    };
+    const DEFAULT_DESIGN_AREA = { left: 18, top: 18, width: 64, height: 64 };
+    const designAreaOf = (p) => (p && p.designArea) || DEFAULT_DESIGN_AREA;
     function applyDesign() {
       const d = state.design;
+      const area = designAreaOf(cur());
+      const areaCx = area.left + area.width / 2;
+      const areaCy = area.top + area.height / 2;
       if (state.art) {
         artOverlay.hidden = false;
+        artOverlay.style.left = `${areaCx}%`;
+        artOverlay.style.top = `${areaCy}%`;
         artOverlay.style.transform = `translate(calc(-50% + ${d.x}px), calc(-50% + ${d.y}px)) rotate(${d.rot}deg) scale(${d.scale})`;
       } else {
         artOverlay.hidden = true;
@@ -454,19 +474,69 @@
       if (state.text && !state.art) {
         textOverlay.hidden = false;
         textOverlay.classList.remove("is-nameplate");
+        textOverlay.style.left = `${areaCx}%`;
+        textOverlay.style.top = `${areaCy}%`;
         textOverlay.style.transform = `translate(calc(-50% + ${d.x}px), calc(-50% + ${d.y}px)) rotate(${d.rot}deg) scale(${d.scale})`;
       } else if (state.text && state.art) {
         textOverlay.hidden = false;
         textOverlay.classList.add("is-nameplate");
+        textOverlay.style.left = `${areaCx}%`;
+        textOverlay.style.top = ""; // let the class's top:auto/bottom:7% apply
         textOverlay.style.transform = "translateX(-50%)";
       } else {
         textOverlay.hidden = true;
       }
       if (scaleInput) scaleInput.value = d.scale;
       if (rotateInput) rotateInput.value = d.rot;
-      if (safeZoneEl) safeZoneEl.hidden = !d.safeZone;
+      if (safeZoneEl) {
+        if (d.safeZone) {
+          safeZoneEl.style.left = `${area.left}%`;
+          safeZoneEl.style.top = `${area.top}%`;
+          safeZoneEl.style.width = `${area.width}%`;
+          safeZoneEl.style.height = `${area.height}%`;
+          safeZoneEl.style.transform = "none";
+        }
+        safeZoneEl.hidden = !d.safeZone;
+      }
       if (safeToggle) safeToggle.setAttribute("aria-pressed", String(!!d.safeZone));
+      if (gridToggle) gridToggle.setAttribute("aria-pressed", String(!!d.grid));
+      if (gridEl) gridEl.classList.toggle("is-on", !!d.grid);
+      if (artOverlay) artOverlay.classList.toggle("is-keyed", !!state.artKeyed && !!state.art);
+      if (keyToggle) {
+        const hasArt = !!state.art;
+        keyToggle.disabled = !hasArt;
+        keyToggle.setAttribute("aria-pressed", String(!!state.artKeyed && !!state.art));
+        keyToggle.textContent = state.artKeyed && state.art ? "Background keyed" : "Remove background";
+      }
     }
+
+    // Snap-on-release settle: the overlay eases onto the grid.
+    function settleSnap(el) {
+      if (!el) return;
+      el.classList.add("is-snapping");
+      setTimeout(() => el.classList.remove("is-snapping"), 260);
+    }
+
+    // ---- keyboard nudge (accessibility) ----
+    function bindNudge(el) {
+      if (!el) return;
+      el.tabIndex = 0;
+      el.addEventListener("keydown", (e) => {
+        const keys = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"];
+        if (!keys.includes(e.key)) return;
+        e.preventDefault();
+        const step = e.shiftKey ? 10 : 1;
+        const d = state.design;
+        if (e.key === "ArrowLeft") d.x -= step;
+        if (e.key === "ArrowRight") d.x += step;
+        if (e.key === "ArrowUp") d.y -= step;
+        if (e.key === "ArrowDown") d.y += step;
+        applyDesign();
+        autoSave();
+      });
+    }
+    bindNudge(artOverlay);
+    bindNudge(textOverlay);
 
     function bindDrag(el) {
       if (!el) return;
@@ -476,20 +546,257 @@
         if (e.pointerType === "mouse" && e.button !== 0) return;
         drag = { startX: e.clientX, startY: e.clientY, baseX: state.design.x, baseY: state.design.y };
         try { el.setPointerCapture(e.pointerId); } catch {}
+        if (mockupWrap) mockupWrap.classList.add("is-dragging");
         e.preventDefault();
       });
       el.addEventListener("pointermove", (e) => {
         if (!drag) return;
-        state.design.x = Math.round(drag.baseX + (e.clientX - drag.startX));
-        state.design.y = Math.round(drag.baseY + (e.clientY - drag.startY));
+        const snap = state.design.grid && !e.shiftKey;
+        const rawX = drag.baseX + (e.clientX - drag.startX);
+        const rawY = drag.baseY + (e.clientY - drag.startY);
+        state.design.x = snap ? snapVal(rawX) : Math.round(rawX);
+        state.design.y = snap ? snapVal(rawY) : Math.round(rawY);
         applyDesign();
       });
-      const end = () => { if (drag) { drag = null; autoSave(); } };
+      const end = () => {
+        if (!drag) return;
+        drag = null;
+        if (mockupWrap) mockupWrap.classList.remove("is-dragging");
+        if (state.design.grid) {
+          state.design.x = snapVal(state.design.x);
+          state.design.y = snapVal(state.design.y);
+          settleSnap(el);
+          applyDesign();
+        }
+        autoSave();
+      };
       el.addEventListener("pointerup", end);
       el.addEventListener("pointercancel", end);
     }
     bindDrag(artOverlay);
     bindDrag(textOverlay);
+
+    // ---- background keying (artwork) ----
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    // Key out the border background of an uploaded image: sample the four
+    // corners, flood-fill from the edges within a tolerance, then feather
+    // the boundary into transparency. Already-transparent artwork is left
+    // untouched.
+    function keyArtwork(sourceDataURL) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const naturalW = img.naturalWidth || 800;
+            const naturalH = img.naturalHeight || 800;
+            const scale = Math.min(1, 1024 / Math.max(naturalW, naturalH));
+            const w = Math.max(1, Math.round(naturalW * scale));
+            const h = Math.max(1, Math.round(naturalH * scale));
+            const canvas = document.createElement("canvas");
+            canvas.width = w; canvas.height = h;
+            const ctx = canvas.getContext("2d", { willReadFrequently: true });
+            ctx.drawImage(img, 0, 0, w, h);
+            const imageData = ctx.getImageData(0, 0, w, h);
+            const data = imageData.data;
+
+            const inset = Math.max(1, Math.floor(Math.min(w, h) * 0.04));
+            const pts = [
+              [inset, inset], [w - 1 - inset, inset],
+              [inset, h - 1 - inset], [w - 1 - inset, h - 1 - inset],
+            ];
+            const colors = [];
+            for (const [x, y] of pts) {
+              const i = (y * w + x) * 4;
+              if (data[i + 3] > 16) colors.push([data[i], data[i + 1], data[i + 2]]);
+            }
+            if (!colors.length) { resolve(sourceDataURL); return; }
+            const bg = [0, 1, 2].map((ch) => {
+              const vals = colors.map((c) => c[ch]).sort((a, b) => a - b);
+              return vals[Math.floor(vals.length / 2)];
+            });
+            const tol = 26;
+            const fade = 24;
+            const dist = (r, g, b) => Math.sqrt((r - bg[0]) ** 2 + (g - bg[1]) ** 2 + (b - bg[2]) ** 2);
+
+            const visited = new Uint8Array(w * h);
+            const queue = [];
+            const within = (x, y) => {
+              const i = (y * w + x) * 4;
+              if (data[i + 3] === 0) return true; // already transparent
+              return dist(data[i], data[i + 1], data[i + 2]) < tol;
+            };
+            const pushIf = (x, y) => {
+              if (x < 0 || y < 0 || x >= w || y >= h) return;
+              const idx = y * w + x;
+              if (visited[idx]) return;
+              if (within(x, y)) { visited[idx] = 1; queue.push(idx); }
+            };
+            for (let x = 0; x < w; x++) { pushIf(x, 0); pushIf(x, h - 1); }
+            for (let y = 0; y < h; y++) { pushIf(0, y); pushIf(w - 1, y); }
+            let qi = 0;
+            while (qi < queue.length) {
+              const idx = queue[qi++];
+              const x = idx % w, y = Math.floor(idx / w);
+              pushIf(x + 1, y); pushIf(x - 1, y); pushIf(x, y + 1); pushIf(x, y - 1);
+            }
+            for (let idx = 0; idx < w * h; idx++) {
+              if (!visited[idx]) continue;
+              const i = idx * 4;
+              if (data[i + 3] === 0) continue;
+              const d = dist(data[i], data[i + 1], data[i + 2]);
+              data[i + 3] = Math.round(d <= tol ? 0 : 255 * Math.max(0, Math.min(1, 1 - (d - tol) / fade)));
+            }
+            ctx.putImageData(imageData, 0, 0);
+            resolve(canvas.toDataURL("image/png"));
+          } catch { resolve(sourceDataURL); }
+        };
+        img.onerror = () => resolve(sourceDataURL);
+        img.src = sourceDataURL;
+      });
+    }
+
+    // ---- preview mockups modal ----
+    let previewOverlay = null;
+    let previewTrigger = null;
+
+    function relatedProducts(p, n) {
+      const used = new Set([p.slug]);
+      const sameCat = CAT.filter((q) => !used.has(q.slug) && q.category === p.category);
+      const sameSupplier = CAT.filter((q) => !used.has(q.slug) && q.supplier === p.supplier && !sameCat.some((q) => q.slug === q.slug));
+      const rest = CAT.filter((q) => !used.has(q.slug) && !sameCat.some((q) => q.slug === q.slug) && !sameSupplier.some((q) => q.slug === q.slug));
+      return [...sameCat, ...sameSupplier, ...rest].slice(0, n);
+    }
+
+    function closePreview() {
+      if (!previewOverlay) return;
+      const overlay = previewOverlay;
+      previewOverlay = null;
+      overlay.remove();
+      if (previewTrigger) previewTrigger.focus();
+      previewTrigger = null;
+    }
+
+    function openPreview() {
+      if (previewOverlay) return;
+      const p = cur();
+      const related = relatedProducts(p, 3);
+      if (!related.length) return;
+      previewTrigger = previewBtn;
+      const wrapW = mockupWrap ? mockupWrap.clientWidth : 0;
+      const overlay = document.createElement("div");
+      overlay.className = "studio-preview-overlay";
+      overlay.setAttribute("role", "dialog");
+      overlay.setAttribute("aria-modal", "true");
+      overlay.setAttribute("aria-label", "Design preview on mockups");
+      overlay.innerHTML = `
+        <div class="studio-preview-card-wrap">
+          <div class="studio-preview-head">
+            <strong class="studio-preview-head-title">Preview · ${escapeHtml(p.name)}</strong>
+            <button type="button" class="studio-preview-close" data-studio-preview-close>Close</button>
+          </div>
+          <div class="studio-preview-grid">
+            ${related.map((card) => `
+              <div class="studio-preview-card">
+                <div class="studio-preview-stage" data-studio-preview-stage>
+                  <img class="studio-mockup" src="${card.studioImage || card.image}" alt="${escapeHtml(card.name)}" loading="lazy" />
+                  <span class="studio-preview-safe" hidden></span>
+                  <span class="studio-preview-empty">${state.art || state.text ? "" : "Add a design to preview it here"}</span>
+                </div>
+                <div class="studio-preview-foot">
+                  <div><strong>${escapeHtml(card.name)}</strong><span>From ${money(sizePrice(card, null) * 100)} CAD</span></div>
+                  <button type="button" class="studio-preview-use" data-studio-preview-use="${escapeHtml(card.slug)}">Use this</button>
+                </div>
+              </div>`).join("")}
+          </div>
+        </div>`;
+      document.body.appendChild(overlay);
+      previewOverlay = overlay;
+
+      const close = () => closePreview();
+      const closeBtn = overlay.querySelector("[data-studio-preview-close]");
+      closeBtn.addEventListener("click", close);
+      overlay.addEventListener("click", (e) => { if (e.target === overlay) close(); });
+      overlay.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") { close(); return; }
+        if (e.key === "Tab") {
+          const focusables = overlay.querySelectorAll("button, [href]");
+          if (focusables.length < 2) return;
+          const first = focusables[0], last = focusables[focusables.length - 1];
+          if (e.shiftKey && document.activeElement === first) { last.focus(); e.preventDefault(); }
+          else if (!e.shiftKey && document.activeElement === last) { first.focus(); e.preventDefault(); }
+        }
+      });
+      overlay.querySelectorAll("[data-studio-preview-use]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.slug = btn.dataset.studioPreviewUse;
+          state.size = null;
+          closePreview();
+          renderAll();
+          autoSave();
+          toast(`Now designing ${cur().name}`);
+        });
+      });
+
+      // Render the design into each card, scaled to the card size.
+      requestAnimationFrame(() => {
+        overlay.querySelectorAll("[data-studio-preview-stage]").forEach((stage, i) => {
+          const cardProduct = related[i];
+          if (!cardProduct) return;
+          const area = designAreaOf(cardProduct);
+          const areaCx = area.left + area.width / 2;
+          const areaCy = area.top + area.height / 2;
+          const w = stage.clientWidth;
+          const ratio = wrapW ? w / wrapW : 1;
+          const d = state.design;
+          const tx = Math.round(d.x * ratio);
+          const ty = Math.round(d.y * ratio);
+          const safe = stage.querySelector(".studio-preview-safe");
+          if (safe) {
+            safe.style.left = `${area.left}%`;
+            safe.style.top = `${area.top}%`;
+            safe.style.width = `${area.width}%`;
+            safe.style.height = `${area.height}%`;
+            safe.style.transform = "none";
+            safe.hidden = !d.safeZone;
+          }
+          const empty = stage.querySelector(".studio-preview-empty");
+          if (state.art) {
+            const img = document.createElement("img");
+            img.src = state.art;
+            img.className = "studio-preview-design-img" + (state.artKeyed ? " is-keyed" : "");
+            img.alt = "Your design";
+            img.style.left = `${areaCx}%`;
+            img.style.top = `${areaCy}%`;
+            img.style.maxWidth = `${Math.min(42, area.width * 0.92)}%`;
+            img.style.transform = `translate(calc(-50% + ${tx}px), calc(-50% + ${ty}px)) rotate(${d.rot}deg) scale(${d.scale})`;
+            stage.appendChild(img);
+            if (empty) empty.hidden = true;
+            if (state.text) {
+              const pill = document.createElement("span");
+              pill.className = "studio-preview-text is-nameplate";
+              pill.textContent = state.text.toUpperCase();
+              pill.style.left = `${areaCx}%`;
+              pill.style.top = "";
+              pill.style.transform = "translateX(-50%)";
+              stage.appendChild(pill);
+            }
+          } else if (state.text) {
+            const pill = document.createElement("span");
+            pill.className = "studio-preview-text";
+            pill.textContent = state.text.toUpperCase();
+            pill.style.left = `${areaCx}%`;
+            pill.style.top = `${areaCy}%`;
+            pill.style.transform = `translate(calc(-50% + ${tx}px), calc(-50% + ${ty}px)) rotate(${d.rot}deg) scale(${d.scale})`;
+            stage.appendChild(pill);
+            if (empty) empty.hidden = true;
+          }
+        });
+      });
+      closeBtn.focus();
+    }
 
     function renderStep() {
       steps.forEach((li, i) => {
@@ -611,17 +918,48 @@
     qtyNum?.addEventListener("change", () => { state.qty = Math.max(1, Number(qtyNum.value) || 1); renderAll(); autoSave(); });
     $("[data-studio-qty-minus]", studio)?.addEventListener("click", () => { state.qty = Math.max(1, state.qty - 1); renderAll(); autoSave(); });
     $("[data-studio-qty-plus]", studio)?.addEventListener("click", () => { state.qty += 1; renderAll(); autoSave(); });
-    artInput?.addEventListener("change", () => {
+    gridToggle?.addEventListener("click", () => { state.design.grid = !state.design.grid; applyDesign(); autoSave(); });
+    previewBtn?.addEventListener("click", openPreview);
+    keyToggle?.addEventListener("click", async () => {
+      if (!state.art) return;
+      if (state.artKeyed) {
+        state.art = state.artOriginal || state.art;
+        state.artKeyed = false;
+        toast("Background restored");
+      } else {
+        if (!state.artOriginal) {
+          toast("Re-upload the artwork to remove its background");
+          return;
+        }
+        keyToggle.disabled = true;
+        keyToggle.textContent = "Keying…";
+        state.art = await keyArtwork(state.artOriginal);
+        state.artKeyed = true;
+        toast("Background keyed");
+      }
+      renderAll();
+      autoSave();
+    });
+    artInput?.addEventListener("change", async () => {
       const file = artInput.files?.[0];
       if (!file) return;
       if (file.size > 1.5 * 1024 * 1024) { toast("File is too large — keep it under 1.5 MB"); return; }
       const reader = new FileReader();
-      reader.onload = () => {
-        state.art = reader.result;
+      reader.onload = async () => {
+        const original = reader.result;
         state.artName = file.name;
+        state.artOriginal = original;
+        state.art = original;
+        state.artKeyed = false;
         renderAll();
         autoSave();
-        toast("Artwork added");
+        keyToggle.disabled = true;
+        keyToggle.textContent = "Keying…";
+        state.art = await keyArtwork(original);
+        state.artKeyed = state.art !== original;
+        renderAll();
+        autoSave();
+        toast(state.artKeyed ? "Background keyed" : "Artwork added");
       };
       reader.readAsDataURL(file);
     });
@@ -637,6 +975,7 @@
     safeToggle?.addEventListener("click", () => { state.design.safeZone = !state.design.safeZone; applyDesign(); autoSave(); });
     clearBtn?.addEventListener("click", () => {
       state.text = ""; state.art = null; state.artName = "";
+      state.artOriginal = null; state.artKeyed = false;
       state.design = defaultDesign();
       if (textInput) textInput.value = "";
       if (artInput) artInput.value = "";
