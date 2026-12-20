@@ -373,7 +373,13 @@
       } catch {}
     }
     if (state.saved) {
-      state.slug = state.saved.slug || state.slug;
+      // A fresh /design with no explicit product stays blank — no default
+      // image — so the saved product's slug does not re-apply. The saved
+      // design (text/art/design/layers) still travels with the visit.
+      const freshOpen = !(data.initial && data.initial.explicit);
+      if (!freshOpen) {
+        state.slug = state.saved.slug || state.slug;
+      }
       state.text = state.saved.text || "";
       state.art = state.saved.art || null;
       state.artName = state.saved.artName || "";
@@ -435,6 +441,7 @@
       return list;
     }
     function currentAreasMap() {
+      if (!state.slug) return {};
       if (!state.areas[state.slug]) state.areas[state.slug] = {};
       return state.areas[state.slug];
     }
@@ -452,6 +459,8 @@
       };
     }
     function flushActiveArea() {
+      // With no product chosen there is no per-area map to flush.
+      if (!state.slug) return;
       currentAreasMap()[state.area] = snapshotArea(state.area);
     }
     function restoreFlatFrom(snap) {
@@ -503,6 +512,14 @@
           if (!btn || btn.disabled) return;
           setArea(btn.dataset.studioArea);
         });
+      }
+      if (!state.slug) {
+        const placeholder = '<span class="studio-area-placeholder">Pick a product</span>';
+        if (seg.dataset.lastHtml !== placeholder) {
+          seg.dataset.lastHtml = placeholder;
+          seg.innerHTML = placeholder;
+        }
+        return;
       }
       const areas = currentAreas();
       const html = areas.map((a) => {
@@ -576,13 +593,18 @@
     const alignBtn = $("[data-studio-align]", studio);
     const replaceBtn = $("[data-studio-replace]", studio);
 
-    function cur() { return CAT.find((p) => p.slug === state.slug) || CAT[0]; }
+    function cur() {
+      if (!state.slug) return null;
+      return CAT.find((p) => p.slug === state.slug) || null;
+    }
     function sizeFor(p) {
+      if (!p) return "—";
       if (state.size && p.sizes.includes(state.size)) return state.size;
       return p.sizes[0] || "One size";
     }
     function compute() {
       const p = cur();
+      if (!p) return { p: null, retail: 0, discount: 0, unit: 0, total: 0 };
       const retail = sizePrice(p, sizeFor(p));
       const discount = bulkDiscount(p.bulkTiers, state.qty);
       const unit = retail * (1 - discount);
@@ -647,13 +669,24 @@
     function syncProductSelect() {
       if (!productSelect) return;
       const opts = Array.from(productSelect.querySelectorAll("option"));
-      const target = opts.some((o) => o.value === state.slug) ? state.slug : cur().slug;
+      // With no product chosen the dropdown keeps its placeholder selected.
+      const target = state.slug && opts.some((o) => o.value === state.slug) ? state.slug : "";
       if (productSelect.value !== target) productSelect.value = target;
     }
     let lastSlug = null;
     function syncSizeOptions() {
       if (!sizeSelect) return;
       const p = cur();
+      if (!p) {
+        if (lastSlug !== null) {
+          sizeSelect.innerHTML = '<option value="">Pick a product</option>';
+          lastSlug = null;
+        }
+        sizeSelect.value = "";
+        sizeSelect.disabled = true;
+        return;
+      }
+      sizeSelect.disabled = false;
       const size = sizeFor(p);
       if (lastSlug !== p.slug) {
         sizeSelect.innerHTML = p.sizes.map((s) => `<option value="${s}">${s}</option>`).join("");
@@ -861,7 +894,7 @@
       if (!state.art || state.artSource !== 'upload') { dpiBadge.hidden = true; return; }
       const naturalW = artOverlay ? artOverlay.naturalWidth : 0;
       if (!naturalW) { dpiBadge.hidden = true; return; }
-      const dpi = Math.round(naturalW / nominalPrintIn(cur().category));
+      const dpi = Math.round(naturalW / nominalPrintIn(cur() ? cur().category : "other"));
       const warn = dpi < 150;
       dpiBadge.hidden = false;
       dpiBadge.textContent = `≈ ${dpi} DPI · ${warn ? 'low — larger file recommended' : 'print ready'}`;
@@ -1163,6 +1196,7 @@
     let previewTrigger = null;
 
     function relatedProducts(p, n) {
+      if (!p) return [];
       const used = new Set([p.slug]);
       const sameCat = CAT.filter((q) => !used.has(q.slug) && q.category === p.category);
       const sameSupplier = CAT.filter((q) => !used.has(q.slug) && q.supplier === p.supplier && !sameCat.some((q) => q.slug === q.slug));
@@ -1267,6 +1301,7 @@
     function openPreview() {
       if (previewOverlay) return;
       const p = cur();
+      if (!p) { toast("Pick a product first"); return; }
       const related = relatedProducts(p, 3);
       if (!related.length) return;
       previewTrigger = previewBtn;
@@ -1403,8 +1438,8 @@
     function renderHead() {
       const p = cur();
       if (kickerEl) kickerEl.textContent = `Step ${state.step} of 3 · ${["Design", "Quantity", "Review"][state.step - 1]}`;
-      if (titleEl) titleEl.textContent = state.step === 1 ? `Design your ${p.name}` : state.step === 2 ? "How many?" : "Ready to order?";
-      if (subEl) subEl.textContent = state.step === 1 ? "Pick a product, then upload artwork or add text." : state.step === 2 ? "Add to your order — bulk discounts kick in at scale." : "Check everything over, then add to cart.";
+      if (titleEl) titleEl.textContent = !p ? "Pick a product" : state.step === 1 ? `Design your ${p.name}` : state.step === 2 ? "How many?" : "Ready to order?";
+      if (subEl) subEl.textContent = !p ? "Pick a product, then upload artwork or add text." : state.step === 1 ? "Pick a product, then upload artwork or add text." : state.step === 2 ? "Add to your order — bulk discounts kick in at scale." : "Check everything over, then add to cart.";
       if (nextBtn) nextBtn.textContent = state.step === 3 ? "Add to cart →" : "Next →";
     }
     function syncViewSeg() {
@@ -1420,11 +1455,18 @@
       // Show the blank product image (no branding, no mockups over it) so the
       // customer can design a fresh product.
       if (mockupImg) {
-        const src = p.studioImage || p.image;
-        if (mockupImg.getAttribute("src") !== src) mockupImg.src = src;
-        if (mockupImg.alt !== p.name) mockupImg.alt = p.name;
+        if (p) {
+          const src = p.studioImage || p.image;
+          if (mockupImg.getAttribute("src") !== src) mockupImg.src = src;
+          if (mockupImg.alt !== p.name) mockupImg.alt = p.name;
+          mockupImg.hidden = false;
+        } else {
+          if (mockupImg.getAttribute("src") !== "") mockupImg.removeAttribute("src");
+          if (mockupImg.alt !== "") mockupImg.alt = "";
+          mockupImg.hidden = true;
+        }
       }
-      if (stageTag) stageTag.textContent = `${areaLabel()} · ${cur().tag || "Printful"}`;
+      if (stageTag) stageTag.textContent = p ? `${areaLabel()} · ${p.tag || "Printful"}` : "Pick a product to begin";
       renderAreaButtons();
       if (state.art) {
         artOverlay.src = state.art;
@@ -1461,12 +1503,16 @@
       if (qtyNum && qtyNum.value !== String(state.qty)) qtyNum.value = String(state.qty);
       if (state.step === 2) {
         if (bulkEl) {
-          const tiers = p.bulkTiers || [];
-          const next = tiers.find((t) => state.qty < t.minQty);
-          if (next) {
-            bulkEl.innerHTML = `<strong>Add ${next.minQty - state.qty} more to unlock ${(next.discount * 100).toFixed(0)}% off</strong>`;
+          if (!p) {
+            bulkEl.innerHTML = "";
           } else {
-            bulkEl.innerHTML = `<strong>${discount > 0 ? `Best bulk tier applied — ${(discount * 100).toFixed(0)}% off` : "Best tier unlocked"}</strong>`;
+            const tiers = p.bulkTiers || [];
+            const next = tiers.find((t) => state.qty < t.minQty);
+            if (next) {
+              bulkEl.innerHTML = `<strong>Add ${next.minQty - state.qty} more to unlock ${(next.discount * 100).toFixed(0)}% off</strong>`;
+            } else {
+              bulkEl.innerHTML = `<strong>${discount > 0 ? `Best bulk tier applied — ${(discount * 100).toFixed(0)}% off` : "Best tier unlocked"}</strong>`;
+            }
           }
         }
       }
@@ -1476,7 +1522,7 @@
             ? `Library · ${state.artName}`
             : (state.text ? `Uploaded artwork + “${state.text}”` : "Uploaded artwork"))
           : (state.text || "Untitled design");
-        if (reviewEls.product) reviewEls.product.textContent = p.name;
+        if (reviewEls.product) reviewEls.product.textContent = p ? p.name : "—";
         if (reviewEls.size) reviewEls.size.textContent = size;
         if (reviewEls.design) reviewEls.design.textContent = designLabel;
         if (reviewEls.qty) reviewEls.qty.textContent = String(state.qty);
@@ -1499,6 +1545,7 @@
     function nextStep() {
       if (state.step === 3) {
         const p = cur();
+        if (!p) { toast("Pick a product first"); return; }
         addToCart(state.slug, state.qty, { size: sizeFor(p), name: p.name });
         return;
       }
