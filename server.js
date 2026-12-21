@@ -106,6 +106,7 @@ const server = createServer(async (req, res) => {
     if (path === "/api/track" && req.method === "GET") return await apiTrack(req, res, url);
     if (path === "/api/orders" && req.method === "GET") return await apiOrders(req, res, url);
     if (path === "/api/printify-orders" && req.method === "GET") return await apiPrintifyOrders(req, res, url);
+    if (path.startsWith("/api/printify-orders/") && req.method === "DELETE") return await apiDeletePrintifyOrder(req, res, path);
     if (path === "/api/contact" && req.method === "POST") return await apiContact(req, res);
 
     // Webhooks
@@ -218,6 +219,15 @@ async function apiOrders(req, res, url) {
   const orders = store.orders();
   const latest = [...orders].sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || "")).slice(0, limit);
   return sendJson(res, { orders: latest.map((o) => ({ id: o.id, status: o.status, method: o.method, subtotal: o.subtotal, total: o.total, createdAt: o.createdAt })) });
+}
+
+async function apiDeletePrintifyOrder(req, res, path) {
+  // Read-only delete: remove one order record (used for test-record cleanup).
+  const orderId = path.slice("/api/printify-orders/".length).trim();
+  if (!orderId) return sendJson(res, { error: "order id is required." }, 400);
+  const removed = store.removePrintifyOrder(orderId);
+  if (!removed) return sendJson(res, { error: "not found" }, 404);
+  return sendJson(res, { ok: true, removed: removed.orderId });
 }
 
 async function apiPrintifyOrders(req, res, url) {
