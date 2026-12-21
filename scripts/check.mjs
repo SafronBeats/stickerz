@@ -25,6 +25,7 @@ const checks = [
   ["GET /shop/toddlers-fine-jersey-tee", "/shop/toddlers-fine-jersey-tee", 200],
   ["GET /shop/crewnecks (new Print Geek product)", "/shop/crewnecks", 200], // the Print Geek Crewnecks — provider 27
   ["GET /shop/womens-favorite-tee (new Print Geek)", "/shop/womens-favorite-tee", 200],
+  ["GET /shop/low-profile-baseball-cap (Duplium hat)", "/shop/low-profile-baseball-cap", 200],
   ["GET /shop/canvas (removed product)", "/shop/canvas", 404],
   ["GET /shop/infant-fine-jersey-tee (removed product)", "/shop/infant-fine-jersey-tee", 404],
   ["GET /shop/unisex-knitted-crewneck-sweater (removed product)", "/shop/unisex-knitted-crewneck-sweater", 404],

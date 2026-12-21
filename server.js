@@ -105,10 +105,12 @@ const server = createServer(async (req, res) => {
     if (path === "/api/checkout" && req.method === "POST") return await apiCheckout(req, res);
     if (path === "/api/track" && req.method === "GET") return await apiTrack(req, res, url);
     if (path === "/api/orders" && req.method === "GET") return await apiOrders(req, res, url);
+    if (path === "/api/printify-orders" && req.method === "GET") return await apiPrintifyOrders(req, res, url);
     if (path === "/api/contact" && req.method === "POST") return await apiContact(req, res);
 
-    // Webhook
+    // Webhooks
     if (path === "/webhooks/stripe" && req.method === "POST") return await apiWebhook(req, res);
+    if (path === "/webhooks/printify" && req.method === "POST") return await apiPrintifyWebhook(req, res);
 
     // Legacy redirects (from old site) — must run before /shop/:slug
     if (path === "/shop/tees" && req.method === "GET") {
@@ -120,18 +122,18 @@ const server = createServer(async (req, res) => {
 
     // Routes
     if (path === "/" && req.method === "GET") {
-      return sendHtml(res, render(home(url), { canonical: "/", title: "MakeMerch — Custom apparel & promotional merchandise, Canadian Printing", description: "Canada's premier place to get product. Canadian Printing custom apparel and merchandise by Print Geek. No minimums, Canada-wide shipping." }));
+      return sendHtml(res, render(home(url), { canonical: "/", title: "MakeMerch — Custom apparel & promotional merchandise, Canadian Printing", description: "Canada's premier place to get product. Canadian Printing custom apparel and merchandise by Print Geek and Duplium. No minimums, Canada-wide shipping." }));
     }
     if (path === "/shop" && req.method === "GET") {
       const cat = url?.searchParams?.get("category");
       if (cat && cat !== "all" && !categories.some((c) => c.key === cat)) return sendNotFound(res);
-      return sendHtml(res, render(shop(url), { canonical: "/shop" + url.search, title: "Shop — MakeMerch", description: "Canada's premier place to get product. Custom apparel and merchandise by Print Geek. CAD pricing, no minimums, Canada-wide shipping." }));
+      return sendHtml(res, render(shop(url), { canonical: "/shop" + url.search, title: "Shop — MakeMerch", description: "Canada's premier place to get product. Custom apparel and merchandise by Print Geek and Duplium. CAD pricing, no minimums, Canada-wide shipping." }));
     }
     if (path.startsWith("/shop/") && req.method === "GET") {
       const slug = path.slice("/shop/".length);
       const p = getProduct(slug);
       if (!p) return sendNotFound(res);
-      return sendHtml(res, render(product(url, slug), { canonical: "/shop/" + slug, title: `${p.name} — MakeMerch`, description: `${p.name} — CAD price, no minimums, Canada-wide shipping via Print Geek.` }));
+      return sendHtml(res, render(product(url, slug), { canonical: "/shop/" + slug, title: `${p.name} — MakeMerch`, description: `${p.name} — CAD price, no minimums, Canada-wide shipping via Print Geek and Duplium.` }));
     }
     if (path === "/design" && req.method === "GET") {
       return sendHtml(res, render(studio(url), { canonical: "/design", title: "Design Studio — MakeMerch", description: "Design your custom apparel or promotional merchandise in the browser. Upload artwork, set text, pick sizes — live price." }));
@@ -218,6 +220,14 @@ async function apiOrders(req, res, url) {
   return sendJson(res, { orders: latest.map((o) => ({ id: o.id, status: o.status, method: o.method, subtotal: o.subtotal, total: o.total, createdAt: o.createdAt })) });
 }
 
+async function apiPrintifyOrders(req, res, url) {
+  // Read-only: recent Printify order events, newest first. Capped at 50.
+  const limit = Math.min(Math.max(Number(url?.searchParams?.get("limit") || 20), 1), 50);
+  const records = store.printifyOrders();
+  const latest = [...records].sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || "")).slice(0, limit);
+  return sendJson(res, { printifyOrders: latest.map((o) => ({ orderId: o.orderId, status: o.status, lastEvent: o.lastEvent, trackingNumber: o.trackingNumber, deliveredAt: o.deliveredAt, updatedAt: o.updatedAt, events: (o.events || []).length })) });
+}
+
 async function apiTrack(req, res, url) {
   const id = (url?.searchParams?.get("id") || "").trim();
   if (!id) return sendJson(res, { error: "Track an order by order number." }, 400);
@@ -273,6 +283,73 @@ async function apiCheckout(req, res) {
     }
   }
   return sendJson(res, { ok: true, demo: true, id, method: payMethod, redirect: `/order?id=${id}` });
+}
+
+async function verifyPrintifySignature(body, signatureHeader, secret) {
+  // Printify sends "sha256=<hex HMAC-SHA256(raw body)>", keyed with the secret
+  // as a UTF-8 string. Web Crypto — same pattern as the Stripe verify.
+  if (!secret || !signatureHeader || !signatureHeader.startsWith("sha256=")) return false;
+  const received = signatureHeader.slice("sha256=".length).trim();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(body));
+  const hex = Array.from(new Uint8Array(sig)).map((b) => b.toString(16).padStart(2, "0")).join("");
+  return hex === received;
+}
+
+// Dedup guard for repeated deliveries (Printify retries 4xx/5xx up to 3x).
+const printifyEventsSeen = new Set();
+
+async function apiPrintifyWebhook(req, res) {
+  const secret = process.env.PRINTIFY_WEBHOOK_SECRET || "";
+  if (!secret) {
+    res.writeHead(400);
+    res.end("webhook secret not configured");
+    return;
+  }
+  let body = "";
+  for await (const chunk of req) body += chunk;
+
+  const sig = req.headers["x-pfy-signature"] || "";
+  if (!sig || !(await verifyPrintifySignature(body, sig, secret))) {
+    res.writeHead(400);
+    res.end("signature mismatch");
+    return;
+  }
+
+  try {
+    const event = JSON.parse(body);
+    // Acknowledge every event — unknown types must still return 200, or
+    // Printify counts the delivery as failed and may block the webhook.
+    if (event?.id && printifyEventsSeen.has(event.id)) {
+      console.log(`Printify webhook: duplicate ${event.type} (${event.id}) — skipped`);
+      res.writeHead(200);
+      res.end("ok");
+      return;
+    }
+    if (event?.id) {
+      printifyEventsSeen.add(event.id);
+      if (printifyEventsSeen.size > 500) printifyEventsSeen.clear(); // keep the set bounded
+    }
+    // Map the order event into the store (durable, deduped by event id).
+    const record = store.recordPrintifyEvent(event);
+    if (record) {
+      console.log(`Printify webhook: ${event.type} → store (${record.orderId} · ${record.status})`);
+    } else {
+      // No resource id — log only, don't fail the ack.
+      console.log(`Printify webhook: ${event.type} (id: ${event.id}) — no resource id, logged only`);
+    }
+  } catch (err) {
+    console.error("Printify webhook parse error:", err);
+  }
+
+  res.writeHead(200);
+  res.end("ok");
 }
 
 async function apiWebhook(req, res) {
@@ -345,7 +422,9 @@ async function apiWebhook(req, res) {
   console.log("\n=== Inventory sync report ===");
   console.log(`Printful:  ${printful.length} products loaded`);
   if (printfulError && !printful.length) console.log(`  (error: ${printfulError})`);
-  console.log(`Print Geek (Printify): ${printify.length} products loaded`);
+  const byProvider = printify.reduce((acc, p) => { acc[p.tag] = (acc[p.tag] || 0) + 1; return acc; }, {});
+  const providerBreakdown = Object.entries(byProvider).map(([name, count]) => `${name}: ${count}`).join(" | ") || "0";
+  console.log(`Canada-fulfilled (Printify): ${printify.length} products loaded (${providerBreakdown})`);
   if (printifyError && !printify.length) console.log(`  (error: ${printifyError})`);
   console.log(`Total real: ${combined.length} | catalog size: ${products.length}`);
   if (duplicates.length) {
