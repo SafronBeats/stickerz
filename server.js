@@ -123,27 +123,27 @@ const server = createServer(async (req, res) => {
 
     // Routes
     if (path === "/" && req.method === "GET") {
-      return sendHtml(res, render(home(url), { canonical: "/", title: "MakeMerch — Custom apparel & promotional merchandise, Available in Canada", description: "Canada's premier place to get product. Available in Canada — Print Geek and Duplium for apparel, Printful for Canada-available promos. No minimums, CAD pricing." }));
+      return sendHtml(res, render(home(url), { canonical: "/", title: "MakeMerch — Custom apparel & promotional merchandise, Available in Canada, no tariffs", description: "Canada's premier place to get product. Available in Canada, no tariffs — Print Geek and Duplium for apparel, Printful for Canada-available promos. No minimums, CAD pricing." }));
     }
     if (path === "/shop" && req.method === "GET") {
       const cat = url?.searchParams?.get("category");
       if (cat && cat !== "all" && !categories.some((c) => c.key === cat)) return sendNotFound(res);
-      return sendHtml(res, render(shop(url), { canonical: "/shop" + url.search, title: "Shop — MakeMerch", description: "Canada's premier place to get product. Available in Canada — Print Geek, Duplium and Canada-available Printful products. CAD pricing, no minimums, Canada-wide shipping." }));
+      return sendHtml(res, render(shop(url), { canonical: "/shop" + url.search, title: "Shop — MakeMerch", description: "Canada's premier place to get product. Available in Canada, no tariffs — Print Geek, Duplium and Canada-available Printful products. CAD pricing, no minimums, Canada-wide shipping." }));
     }
     if (path.startsWith("/shop/") && req.method === "GET") {
       const slug = path.slice("/shop/".length);
       const p = getProduct(slug);
       if (!p) return sendNotFound(res);
-      return sendHtml(res, render(product(url, slug), { canonical: "/shop/" + slug, title: `${p.name} — MakeMerch`, description: `${p.name} — CAD price, no minimums, Canada-wide shipping.` }));
+      return sendHtml(res, render(product(url, slug), { canonical: "/shop/" + slug, title: `${p.name} — MakeMerch`, description: `${p.name} — available in Canada, no tariffs. CAD price, no minimums, Canada-wide shipping.` }));
     }
     if (path === "/design" && req.method === "GET") {
       return sendHtml(res, render(studio(url), { canonical: "/design", title: "Design Studio — MakeMerch", description: "Design your custom apparel or promotional merchandise in the browser. Upload artwork, set text, pick sizes — live price." }));
     }
     if (path === "/cart" && req.method === "GET") {
-      return sendHtml(res, render(cart(url), { canonical: "/cart", title: "Cart — MakeMerch", description: "Your MakeMerch cart. CAD pricing, Canada-wide shipping, GST/HST/PST estimated at checkout." }));
+      return sendHtml(res, render(cart(url), { canonical: "/cart", title: "Cart — MakeMerch", description: "Your MakeMerch cart. Available in Canada, no tariffs. CAD pricing, Canada-wide shipping, GST/HST/PST estimated at checkout." }));
     }
     if (path === "/checkout" && req.method === "GET") {
-      return sendHtml(res, render(checkout(url), { canonical: "/checkout", title: "Checkout — MakeMerch", description: "Secure checkout. Canada-wide shipping. Stripe and PayPal." }));
+      return sendHtml(res, render(checkout(url), { canonical: "/checkout", title: "Checkout — MakeMerch", description: "Secure checkout. Available in Canada, no tariffs. Canada-wide shipping. Stripe and PayPal." }));
     }
     if (path === "/order" && req.method === "GET") {
       const id = url.searchParams.get("id");
