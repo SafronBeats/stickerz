@@ -182,6 +182,9 @@ button { font-family: inherit; cursor: pointer; }
 .section-head { max-width: 58ch; margin: 0 auto 2.2rem; text-align: center; }
 .section-kicker { display: inline-block; font-size: .72rem; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; color: var(--orange); margin: 0 0 .45rem; }
 .section-head h2 { font-family: var(--font-display); font-size: clamp(1.7rem, 3.6vw, 2.6rem); line-height: 1.08; letter-spacing: -0.025em; color: var(--navy); margin: 0 0 .55rem; text-transform: uppercase; }
+/* Featured products heading — keep on a single line at all widths */
+.section-head-wide { max-width: none; }
+.heading-one-line { white-space: nowrap; font-size: clamp(1rem, 3.4vw, 2.4rem); }
 .section-head p { font-size: 1.06rem; color: var(--ink-soft); margin: 0; }
 .section-foot { text-align: center; margin-top: 1.5rem; }
 
