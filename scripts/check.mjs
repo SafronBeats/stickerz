@@ -28,7 +28,11 @@ const checks = [
   ["GET /shop/low-profile-baseball-cap (Duplium hat)", "/shop/low-profile-baseball-cap", 200],
   ["GET /shop/canvas (removed product)", "/shop/canvas", 404],
   ["GET /shop/infant-fine-jersey-tee (removed product)", "/shop/infant-fine-jersey-tee", 404],
-  ["GET /shop/unisex-knitted-crewneck-sweater (removed product)", "/shop/unisex-knitted-crewneck-sweater", 404],
+  ["GET /shop/unisex-knitted-crewneck-sweater (re-added)", "/shop/unisex-knitted-crewneck-sweater", 200],
+["GET /shop/men-slides (re-added)", "/shop/men-slides", 200],
+["GET /shop/women-slides (re-added)", "/shop/women-slides", 200],
+["GET /shop/greeting-cards (new)", "/shop/greeting-cards", 200],
+["GET /shop/postcards (new)", "/shop/postcards", 200],
   ["GET /shop/does-not-exist", "/shop/does-not-exist", 404],
   ["GET /shop/tees (legacy)", "/shop/tees", 200], // legacy redirect follows to /shop?category=apparel
   ["GET /nonexistent", "/nonexistent", 404],

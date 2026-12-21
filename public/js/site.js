@@ -47,7 +47,7 @@
   function catalogEntry(slug) { return CATALOG.find((p) => p.slug === slug) || null; }
   function money(cents) { return `$${(cents / 100).toFixed(2)}`; }
 
-  // Size-specific retail price — matches the server-side fallback formula.
+  // Size-specific retail price — matches the server-side formula (basePrice, or the per-size map).
   function sizePrice(p, size) {
     if (!p) return 0;
     const map = p.sizePrices;
@@ -55,7 +55,7 @@
       if (size && map[size] !== undefined) return map[size];
       return Math.min(...Object.values(map));
     }
-    return Math.ceil(p.basePrice * p.margin * 2) / 2;
+    return p.basePrice;
   }
 
   function cartLineSummary(line) {
@@ -2024,3 +2024,4 @@
   initTrackForm();
   initCheckout();
 })();
+
