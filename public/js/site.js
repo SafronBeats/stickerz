@@ -343,6 +343,15 @@
       { id: 'art', type: 'art', visible: !!art, locked: false },
     ]);
 
+    // Declared before any code that calls currentAreas()/designAreaOf() —
+    // the saved-state restore block runs first and must not hit the TDZ.
+    const DEFAULT_DESIGN_AREA = { left: 18, top: 18, width: 64, height: 64 };
+    const designAreaOf = (p, areaKey) => {
+      const areas = p && Array.isArray(p.printAreas) ? p.printAreas : null;
+      const target = areas ? areas.find((a) => a.key === areaKey) : null;
+      return (target && target.box) || (p && p.designArea) || DEFAULT_DESIGN_AREA;
+    };
+
     const state = {
       slug: data.initial.slug,
       step: 1,
@@ -701,12 +710,6 @@
       const s = Math.round(v / GRID_STEP) * GRID_STEP;
       return Math.abs(s) < 10 ? 0 : s; // magnetic center
     };
-    const DEFAULT_DESIGN_AREA = { left: 18, top: 18, width: 64, height: 64 };
-    const designAreaOf = (p, areaKey) => {
-  const areas = p && Array.isArray(p.printAreas) ? p.printAreas : null;
-  const target = areas ? areas.find((a) => a.key === areaKey) : null;
-  return (target && target.box) || (p && p.designArea) || DEFAULT_DESIGN_AREA;
-};
     function layerOf(id) { return state.layers.find((l) => l.id === id) || null; }
     function layerLocked(id) { const l = layerOf(id); return !!l && l.locked; }
     function layerVisible(id) { const l = layerOf(id); return !!l && l.visible; }
