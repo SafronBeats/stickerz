@@ -1827,6 +1827,30 @@
     });
   }
 
+  // Drawer (mobile) — toggled by the hamburger; closes on Esc or link click.
+  function initDrawer() {
+    const btn = $("[data-nav-hamburger]");
+    const drawer = $("[data-nav-drawer]");
+    if (!btn || !drawer) return;
+    const close = () => {
+      drawer.hidden = true;
+      btn.setAttribute("aria-expanded", "false");
+      btn.setAttribute("aria-label", "Open menu");
+    };
+    const toggle = () => {
+      const open = drawer.hidden;
+      drawer.hidden = !open;
+      btn.setAttribute("aria-expanded", String(open));
+      btn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+      if (!open) btn.focus();
+    };
+    btn.addEventListener("click", toggle);
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !drawer.hidden) { close(); btn.focus(); }
+    });
+    drawer.querySelectorAll("a").forEach((a) => a.addEventListener("click", close));
+  }
+
   // ---------- Contact form ----------
   function initContactForm() {
     const form = $("#contact-form");
@@ -2019,6 +2043,7 @@
   initStudio();
   initFAQ();
   initNav();
+  initDrawer();
   initContactForm();
   initNewsletter();
   initTrackForm();
