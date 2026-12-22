@@ -275,7 +275,7 @@ async function apiCheckout(req, res) {
     method: payMethod,
     email,
     customer: customer || {},
-    items: items.map((i) => ({ slug: i.slug, name: i.name, qty: i.qty, size: i.size, unit: i.unit, total: i.total })),
+    items: items.map((i) => ({ slug: i.slug, name: i.name, qty: i.qty, size: i.size, colorName: i.colorName || null, unit: i.unit, total: i.total })),
     subtotal: Math.round(subtotal * 100) / 100,
     total: Math.round((cartTotal || subtotal) * 100) / 100,
   };

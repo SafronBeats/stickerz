@@ -24,7 +24,7 @@
   }
   function addToCart(slug, qty = 1, meta = {}) {
     const items = readCart();
-    const key = `${slug}:${meta.size || ""}:${meta.finish || ""}`;
+    const key = `${slug}:${meta.size || ""}:${meta.color || ""}:${meta.finish || ""}`;
     const existing = items.find((i) => i.key === key);
     if (existing) existing.qty += qty;
     else items.push({ key, slug, qty, ...meta });
@@ -69,12 +69,17 @@
     const retail = sizePrice(p, line.size);
     const discount = bulkDiscount(p.bulkTiers, line.qty);
     const unit = retail * (1 - discount);
+    const parts = [];
+    if (line.colorName) parts.push(line.colorName);
+    if (line.size) parts.push(`Size ${line.size}`);
+    else if (p.sizesNote) parts.push(p.sizesNote);
     return {
       slug: p.slug,
       name: p.name,
       image: p.image || "/assets/placeholder.svg",
       qty: line.qty,
-      qtyLabel: line.size ? `Size ${line.size}` : p.sizesNote,
+      colorName: line.colorName || null,
+      qtyLabel: parts.join(" · "),
       unit,
       total: unit * line.qty,
       discount,
@@ -118,7 +123,7 @@
           <img class="cart-line-img" src="/assets/placeholder.svg" alt="${name}" loading="lazy" />
           <div class="cart-line-info">
             <h3 class="cart-line-name">${name}</h3>
-            <p class="cart-line-meta">Unavailable — removed from the catalog</p>
+            <p class="cart-line-meta">Unavailable — removed from the catalog${line.colorName ? ` · ${esc(line.colorName)}` : ""}</p>
             <div class="cart-line-qty"><span>qty ${qty}</span></div>
           </div>
           <div class="cart-line-right">
@@ -730,6 +735,12 @@
         return opt ? opt.image : (cur2.studioImage || cur2.image);
       }
       return cur2.studioImage || cur2.image;
+    }
+    function colorNameFor(p) {
+      if (!p || !p.colorOptions || !p.colorOptions.length) return null;
+      const id = activeColor(p);
+      const opt = p.colorOptions.find((c) => c.id === id);
+      return opt ? opt.name : null;
     }
     function setColor(id) {
       const p = cur();
@@ -1630,7 +1641,7 @@
       if (state.step === 3) {
         const p = cur();
         if (!p) { toast("Pick a product first"); return; }
-        addToCart(state.slug, state.qty, { size: sizeFor(p), name: p.name });
+        addToCart(state.slug, state.qty, { size: sizeFor(p), name: p.name, color: state.color, colorName: colorNameFor(p) });
         return;
       }
       state.step += 1;
@@ -1729,7 +1740,7 @@
     saveBtn?.addEventListener("click", saveDesign);
     publishBtn?.addEventListener("click", () => {
       const p = cur();
-      addToCart(state.slug, state.qty, { size: sizeFor(p), name: p.name });
+      addToCart(state.slug, state.qty, { size: sizeFor(p), name: p.name, color: state.color, colorName: colorNameFor(p) });
       toast("Design published — added to your cart");
     });
 
@@ -2047,6 +2058,7 @@
         const s = cartLineSummary(line);
         return {
           slug: line.slug, name: s?.name, qty: line.qty, size: line.size,
+          colorName: line.colorName || null,
           unit: s?.unit || 0, total: s?.total || 0,
         };
       });
@@ -2111,7 +2123,7 @@
       } else {
         linesEl.innerHTML = lines.map((line) => {
           const s = cartLineSummary(line);
-          return `<div class="cl-item"><span>${s.name} ×${line.qty}</span><span>${money(s.total * 100)} CAD</span></div>`;
+          return `<div class="cl-item"><span>${s.name} ×${line.qty}${s.colorName ? ` · ${s.colorName}` : ""}</span><span>${money(s.total * 100)} CAD</span></div>`;
         }).join("");
         const subtotal = lines.reduce((sum, line) => { const s = cartLineSummary(line); return sum + (s?.total || 0); }, 0);
         const tax = estimateTax(subtotal);
