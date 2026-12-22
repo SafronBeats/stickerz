@@ -9,5 +9,10 @@
     "dev": "node --watch server.js",
     "check": "node scripts/check.mjs"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "sharp": "^0.35.6"
+  }
 }
