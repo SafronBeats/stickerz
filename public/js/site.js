@@ -770,6 +770,9 @@
     function colorImage(p) {
       const cur2 = p || cur();
       if (!cur2) return "";
+      // Blank studio products (logo-carrying listings) keep the clean stage
+      // regardless of the picked color — the customer's design is the only mark.
+      if (cur2.blankStudio) return cur2.studioImage || cur2.image;
       const opts = cur2.colorOptions;
       if (opts && opts.length) {
         const id = activeColor(cur2);
