@@ -216,6 +216,31 @@
     }
   }
 
+  // ---------- Product gallery ----------
+  function initGallery() {
+    const gallery = $("[data-gallery]");
+    if (!gallery) return;
+    const heroImg = $(".product-img");
+    if (!heroImg) return;
+    const productName = heroImg.dataset.productName || heroImg.alt;
+    const thumbs = [...gallery.querySelectorAll("[data-pg-src]")];
+
+    function apply(thumb) {
+      const src = thumb.dataset.pgSrc;
+      const label = thumb.dataset.pgLabel || "Photo";
+      if (!src || src === heroImg.getAttribute("src")) return;
+      heroImg.setAttribute("src", src);
+      heroImg.alt = `${productName} — ${label}`;
+      thumbs.forEach((t) => {
+        const on = t === thumb;
+        t.classList.toggle("is-active", on);
+        t.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+    }
+
+    thumbs.forEach((t) => t.addEventListener("click", () => apply(t)));
+  }
+
   // ---------- Product page ----------
   function initProductPage() {
     const form = $("#product-form");
@@ -2140,6 +2165,7 @@
   refreshCount();
   renderCartPage();
   initProductPage();
+  initGallery();
   initStudio();
   initFAQ();
   initNav();

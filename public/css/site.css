@@ -262,8 +262,14 @@ button { font-family: inherit; cursor: pointer; }
 /* ---------- Product page ---------- */
 .product-page { background: #fff; }
 .product-hero { max-width: var(--max); margin: 0 auto; padding: 1.6rem 1.25rem 2.5rem; display: grid; grid-template-columns: 1fr 1fr; gap: 2.5rem; align-items: start; }
+.product-visual-wrap { display: flex; flex-direction: column; gap: .7rem; min-width: 0; }
 .product-visual { background: var(--bg-alt); border-radius: 16px; border: 1px solid var(--line); overflow: hidden; position: sticky; top: 96px; aspect-ratio: 4 / 3; display: grid; place-items: center; }
 .product-img { width: 100%; height: 100%; object-fit: cover; }
+.product-gallery { display: flex; gap: .45rem; overflow-x: auto; padding-bottom: .2rem; scrollbar-width: thin; }
+.pg-thumb { flex: 0 0 auto; width: 76px; height: 76px; padding: 0; border: 2px solid var(--line); border-radius: 10px; overflow: hidden; background: #fff; cursor: pointer; transition: border-color .12s ease, box-shadow .12s ease, transform .12s ease; }
+.pg-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pg-thumb:hover { border-color: var(--navy); transform: translateY(-1px); }
+.pg-thumb.is-active { border-color: var(--navy); box-shadow: 0 0 0 2px rgba(18,32,74,.18); }
 .product-info { padding-top: .4rem; }
 .product-supplier { display: inline-block; font-size: .68rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--orange); border: 1px solid #f3cdb5; background: #fff5ee; padding: .4rem .7rem; border-radius: 999px; }
 .product-name { font-family: var(--font-display); font-size: clamp(1.9rem, 4.4vw, 3rem); line-height: 1; letter-spacing: -0.03em; color: var(--navy); margin: .6rem 0 .3rem; text-transform: uppercase; }
@@ -624,6 +630,8 @@ button { font-family: inherit; cursor: pointer; }
 
   .product-hero { grid-template-columns: 1fr; gap: 1.4rem; padding: 1.4rem 1rem 2rem; }
   .product-visual { position: static; max-height: 360px; }
+  .product-gallery { max-height: 86px; }
+  .pg-thumb { width: 64px; height: 64px; }
   .product-name { font-size: clamp(1.45rem, 7vw, 2.4rem); }
   .product-desc { font-size: .98rem; }
 
