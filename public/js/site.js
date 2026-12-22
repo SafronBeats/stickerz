@@ -6,6 +6,10 @@
   const $$ = (s, root = document) => Array.from(root.querySelectorAll(s));
   const cartKey = "mm_cart_v1";
 
+  function esc(s) {
+    return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
+  }
+
   // ---------- Cart helpers ----------
   function readCart() {
     try { return JSON.parse(localStorage.getItem(cartKey)) || []; } catch { return []; }
@@ -104,7 +108,25 @@
     }
     lines.innerHTML = items.map((line, i) => {
       const s = cartLineSummary(line);
-      if (!s) return "";
+      if (!s) {
+        // Stale line — the product no longer exists in the catalog. Keep it
+        // visible (with a Remove button) instead of silently vanishing while
+        // the badge still counts it.
+        const name = esc(line.name || line.slug || "Unknown item");
+        const qty = Math.max(1, Number(line.qty) || 1);
+        return `<div class="cart-line" data-line="${i}">
+          <img class="cart-line-img" src="/assets/placeholder.svg" alt="${name}" loading="lazy" />
+          <div class="cart-line-info">
+            <h3 class="cart-line-name">${name}</h3>
+            <p class="cart-line-meta">Unavailable — removed from the catalog</p>
+            <div class="cart-line-qty"><span>qty ${qty}</span></div>
+          </div>
+          <div class="cart-line-right">
+            <strong class="cart-line-price">—</strong>
+            <button type="button" class="cart-line-remove" data-remove>Remove</button>
+          </div>
+        </div>`;
+      }
       return `<div class="cart-line" data-line="${i}">
         <img class="cart-line-img" src="${s.image}" alt="${s.name}" loading="lazy" />
         <div class="cart-line-info">
