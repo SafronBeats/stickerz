@@ -336,10 +336,6 @@
     let data;
     try { data = JSON.parse(dataEl.textContent); } catch { return; }
     const CAT = data.products;
-    // Default quantity = the explicit product's min qty (like the product page),
-    // so a fresh studio's 'Your total' starts at the listing price, not 10x it.
-    const initialProduct = CAT.find((p) => p.slug === (data.initial && data.initial.slug));
-    const initialQty = initialProduct ? Math.max(1, initialProduct.minQty || 1) : 1;
     const defaultDesign = () => ({ x: 0, y: 0, scale: 1, rot: 0, safeZone: true, grid: true });
 
     const defaultLayers = (art, text) => ([
@@ -366,7 +362,7 @@
       artKeyed: false,
       artSource: null, // "upload" | "asset" | null
       size: null,
-      qty: initialQty,
+      qty: 1,
       design: defaultDesign(),
       layers: defaultLayers(null, ""),
       activeLayer: 'art',
