@@ -105,6 +105,7 @@ button { font-family: inherit; cursor: pointer; }
 .footer-col a { font-size: .92rem; line-height: 1.5; color: #b9c1d4; }
 .footer-col a:hover { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
 .brand-footer { color: #fff; }
+.brand-footer .brand { color: #fff; }
 .footer-blurb { margin: 1rem 0 .4rem; font-size: .92rem; line-height: 1.65; color: #c6ccda; max-width: 32ch; }
 .footer-addr { margin: .4rem 0 0; font-size: .84rem; color: #8f97ae; }
 .footer-news { display: grid; align-content: start; gap: .55rem; }
