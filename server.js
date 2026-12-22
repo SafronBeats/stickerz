@@ -119,6 +119,12 @@ const server = createServer(async (req, res) => {
       res.end();
       return;
     }
+    // The 3600 was renamed in the shop — the old slug keeps working.
+    if (path === "/shop/t-shirt" && req.method === "GET") {
+      res.writeHead(301, { Location: "/shop/next-level-3600-t-shirt" });
+      res.end();
+      return;
+    }
     // The old Printify-era slugs were removed with the Printify catalog.
 
     // Routes
