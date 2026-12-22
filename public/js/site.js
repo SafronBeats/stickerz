@@ -250,6 +250,22 @@
     if (!p) return;
 
     const sizeBtns = $$(".pf-size", form);
+    const colorWrap = $("[data-pf-color-wrap]", form);
+    const colorSwatches = colorWrap ? [...$$("[data-pf-color]", colorWrap)] : [];
+    let pickedColor = p.defaultColor || (p.colorOptions && p.colorOptions[0] ? p.colorOptions[0].id : null);
+    if (colorWrap && colorSwatches.length) {
+      const nameEl = $("[data-pf-color-name]", colorWrap);
+      colorSwatches.forEach((btn) => btn.addEventListener("click", () => {
+        pickedColor = btn.dataset.pfColor;
+        colorSwatches.forEach((b) => { const on = b === btn; b.classList.toggle("is-active", on); b.setAttribute("aria-checked", on ? "true" : "false"); });
+        const opt = p.colorOptions ? p.colorOptions.find((c) => c.id === pickedColor) : null;
+        if (nameEl && opt) nameEl.textContent = opt.name;
+        if (opt && opt.image) {
+          const hero = $(".product-img");
+          if (hero) { hero.setAttribute("src", opt.image); hero.alt = `${p.name} — ${opt.name}`; }
+        }
+      }));
+    }
     const qtyNum = $("#product-qty");
     const totalEl = $(".ppc-total");
     const unitEl = $(".ppc-row strong");
@@ -326,7 +342,8 @@
     $("#product-add")?.addEventListener("click", () => {
       const qty = currentQty();
       const size = currentSize();
-      addToCart(slug, qty, { size, name: p.name });
+      const colorOpt = p.colorOptions && p.colorOptions.length ? p.colorOptions.find((c) => c.id === pickedColor) : null;
+      addToCart(slug, qty, { size, name: p.name, color: colorOpt ? colorOpt.id : null, colorName: colorOpt ? colorOpt.name : null });
     });
 
     sync();

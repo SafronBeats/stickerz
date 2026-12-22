@@ -284,6 +284,12 @@ button { font-family: inherit; cursor: pointer; }
 .pf-size:hover { border-color: var(--navy); }
 .pf-size.is-selected { background: var(--navy); color: #fff; border-color: var(--navy); }
 .pf-qty { display: inline-flex; gap: .5rem; align-items: center; }
+.pf-color-wrap { display: flex; flex-direction: column; gap: .4rem; }
+.pf-color-row { display: flex; flex-wrap: wrap; gap: .45rem; }
+.pf-swatch { width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 2px solid var(--line); cursor: pointer; transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease; }
+.pf-swatch:hover { transform: scale(1.1); }
+.pf-swatch.is-active { border-color: var(--navy); box-shadow: 0 0 0 2px rgba(18,32,74,.2); }
+.pf-color-name { font-size: .8rem; color: var(--muted); font-weight: 700; }
 .pf-step { width: 38px; height: 38px; border-radius: 8px; border: 1.5px solid var(--line); background: #fff; font-size: 1.2rem; font-weight: 700; }
 .pf-step:hover { border-color: var(--navy); }
 .pf-qty-num { width: 82px; height: 38px; text-align: center; font-size: 1.1rem; font-weight: 700; border: 1.5px solid var(--line); border-radius: 8px; }
@@ -630,6 +636,8 @@ button { font-family: inherit; cursor: pointer; }
 
   .product-hero { grid-template-columns: 1fr; gap: 1.4rem; padding: 1.4rem 1rem 2rem; }
   .product-visual { position: static; max-height: 360px; }
+  .pf-swatch { width: 30px; height: 30px; }
+  .pf-color-row { gap: .35rem; }
   .product-gallery { max-height: 86px; }
   .pg-thumb { width: 64px; height: 64px; }
   .product-name { font-size: clamp(1.45rem, 7vw, 2.4rem); }
