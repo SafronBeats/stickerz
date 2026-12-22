@@ -437,6 +437,13 @@ button { font-family: inherit; cursor: pointer; }
 .studio-panel-title { font-family: var(--font-display); font-size: 1.35rem; line-height: 1.12; color: var(--navy); margin: 0; letter-spacing: -0.02em; text-transform: uppercase; }
 .studio-panel-sub { color: var(--ink-soft); font-size: .88rem; margin: 0; line-height: 1.4; }
 .studio-field { display: grid; gap: .4rem; }
+.studio-field-color[hidden] { display: none; }
+.studio-color-row { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; }
+.studio-color-swatch { width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(0,0,0,.16); box-shadow: inset 0 0 0 2px #fff; cursor: pointer; padding: 0; transition: transform .12s ease, box-shadow .12s ease; }
+.studio-color-swatch:hover { transform: scale(1.14); }
+.studio-color-swatch:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+.studio-color-swatch.is-active { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--navy); transform: scale(1.1); }
+.studio-color-name { font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); margin: 0; min-height: 1em; }
 .studio-label { font-size: .68rem; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; color: var(--navy); }
 .studio-input, .studio-select, .studio-qty-num { padding: .62rem .78rem; border: 1.5px solid var(--line); border-radius: 10px; font-size: .92rem; background: #fff; color: var(--ink); width: 100%; }
 .studio-input:focus, .studio-select:focus, .studio-qty-num:focus { outline: none; border-color: var(--navy); }

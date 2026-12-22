@@ -384,6 +384,7 @@
       artKeyed: false,
       artSource: null, // "upload" | "asset" | null
       size: null,
+      color: null,
       qty: 1,
       design: defaultDesign(),
       layers: defaultLayers(null, ""),
@@ -416,6 +417,7 @@
       state.artName = state.saved.artName || "";
       state.artOriginal = state.saved.artOriginal || null;
       state.size = state.saved.size || null;
+      state.color = state.saved.color || null;
       state.qty = typeof state.saved.qty === "number" && state.saved.qty >= 1 ? state.saved.qty : state.qty;
       if (state.saved.design) state.design = { ...defaultDesign(), ...state.saved.design };
       state.artKeyed = !!state.saved.artKeyed;
@@ -566,6 +568,9 @@
     const productSelect = $("[data-studio-product]", studio);
     const textInput = $("[data-studio-text]", studio);
     const sizeSelect = $("[data-studio-size]", studio);
+    const colorField = $("[data-studio-color-field]", studio);
+    const colorRow = $("[data-studio-color]", studio);
+    const colorNameEl = $("[data-studio-color-name]", studio);
     const qtyNum = $("[data-studio-qty]", studio);
     const mockupWrap = $(".studio-mockup-wrap", studio);
     const mockupImg = $("[data-studio-mockup]", studio);
@@ -679,7 +684,7 @@
           slug: state.slug, area: state.area, areas: state.areas,
           text: state.text, art: state.art, artName: state.artName,
           artOriginal: state.artOriginal || null, artKeyed: state.artKeyed, artSource: state.artSource,
-          size: sizeFor(cur()), qty: state.qty, design: { ...state.design },
+          size: sizeFor(cur()), color: state.color, qty: state.qty, design: { ...state.design },
           view: state.view, flipH: state.flipH, flipV: state.flipV,
           layers: state.layers.map((l) => ({ ...l })), activeLayer: state.activeLayer,
         }));
@@ -705,6 +710,59 @@
       if (productSelect.value !== target) productSelect.value = target;
     }
     let lastSlug = null;
+    let lastColorSlug = null;
+    // ---- color options (knit wear) ----
+    function activeColor(p) {
+      if (!p || !p.colorOptions || !p.colorOptions.length) return null;
+      const opts = p.colorOptions;
+      if (!state.color || !opts.some((c) => c.id === state.color)) {
+        state.color = p.defaultColor || opts[0].id;
+      }
+      return state.color;
+    }
+    function colorImage(p) {
+      const cur2 = p || cur();
+      if (!cur2) return "";
+      const opts = cur2.colorOptions;
+      if (opts && opts.length) {
+        const id = activeColor(cur2);
+        const opt = opts.find((c) => c.id === id);
+        return opt ? opt.image : (cur2.studioImage || cur2.image);
+      }
+      return cur2.studioImage || cur2.image;
+    }
+    function setColor(id) {
+      const p = cur();
+      if (!p || !p.colorOptions) return;
+      if (!p.colorOptions.some((c) => c.id === id)) return;
+      state.color = id;
+      syncColorOptions();
+      renderStage();
+      autoSave();
+    }
+    function syncColorOptions() {
+      if (!colorField || !colorRow) return;
+      const p = cur();
+      const opts = p && p.colorOptions && p.colorOptions.length ? p.colorOptions : null;
+      if (!opts) {
+        colorField.hidden = true;
+        lastColorSlug = null;
+        return;
+      }
+      colorField.hidden = false;
+      if (lastColorSlug !== p.slug) {
+        colorRow.innerHTML = opts.map((c) => `<button type="button" class="studio-color-swatch" role="radio" data-studio-color-id="${c.id}" aria-label="${c.name}" title="${c.name}" style="background:${c.hex}"></button>`).join("");
+        lastColorSlug = p.slug;
+      }
+      const active = activeColor(p);
+      colorRow.querySelectorAll("[data-studio-color-id]").forEach((btn) => {
+        const on = btn.dataset.studioColorId === active;
+        btn.classList.toggle("is-active", on);
+        btn.setAttribute("aria-checked", String(on));
+      });
+      const opt = opts.find((c) => c.id === active);
+      if (colorNameEl) colorNameEl.textContent = opt ? opt.name : "";
+    }
     function syncSizeOptions() {
       if (!sizeSelect) return;
       const p = cur();
@@ -1346,7 +1404,7 @@
             ${related.map((card) => `
               <div class="studio-preview-card">
                 <div class="studio-preview-stage" data-studio-preview-stage>
-                  <img class="studio-mockup" src="${card.studioImage || card.image}" alt="${escapeHtml(card.name)}" loading="lazy" />
+                  <img class="studio-mockup" src="${card.slug === p.slug ? colorImage(p) : (card.studioImage || card.image)}" alt="${escapeHtml(card.name)}" loading="lazy" />
                   <span class="studio-preview-safe" hidden></span>
                   <span class="studio-preview-empty">${state.art || state.text ? "" : "Add a design to preview it here"}</span>
                 </div>
@@ -1481,7 +1539,7 @@
       // customer can design a fresh product.
       if (mockupImg) {
         if (p) {
-          const src = p.studioImage || p.image;
+          const src = colorImage(p);
           if (mockupImg.getAttribute("src") !== src) mockupImg.src = src;
           if (mockupImg.alt !== p.name) mockupImg.alt = p.name;
           mockupImg.hidden = false;
@@ -1522,6 +1580,7 @@
       const { unit, total, discount } = compute();
       syncProductSelect();
       syncSizeOptions();
+      syncColorOptions();
       if (state.step === 1) {
         if (textInput && textInput.value !== state.text) textInput.value = state.text;
       }
@@ -1638,6 +1697,10 @@
       state.size = sizeSelect.value;
       renderAll();
       autoSave();
+    });
+    colorRow?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-studio-color-id]");
+      if (btn) setColor(btn.dataset.studioColorId);
     });
     qtyNum?.addEventListener("change", () => {
       pushHistory();
