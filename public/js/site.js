@@ -454,12 +454,17 @@
       } catch {}
     }
     if (state.saved) {
-      // A fresh /design with no explicit product stays blank — no default
-      // image — so the saved product's slug does not re-apply. The saved
-      // design (text/art/design/layers) still travels with the visit.
+      // A fresh /design (no ?product=) restores the saved product when the
+      // catalog still carries it, so the customer picks up their in-progress
+      // design — a blank catalog product loads every time. An explicit
+      // ?product= always wins. The saved design (text/art/design/layers)
+      // still travels with the visit either way.
       const freshOpen = !(data.initial && data.initial.explicit);
       if (!freshOpen) {
         state.slug = state.saved.slug || state.slug;
+      } else {
+        const savedSlug = state.saved && typeof state.saved.slug === "string" ? state.saved.slug : null;
+        state.slug = savedSlug && CAT.some((pp) => pp.slug === savedSlug) ? savedSlug : data.initial.slug;
       }
       state.text = state.saved.text || "";
       state.art = state.saved.art || null;
