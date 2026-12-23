@@ -157,7 +157,7 @@ button { font-family: inherit; cursor: pointer; }
 .hero-stat strong { font-size: 1.35rem; color: var(--navy); font-family: var(--font-display); letter-spacing: -0.02em; }
 .hero-stat span { font-size: .78rem; color: var(--ink-soft); }
 /* ===== Hero tiles ===== */
-.hero-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.1rem; max-width: var(--max); margin: 1.8rem auto 0.4rem; }
+.hero-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.1rem; max-width: var(--max); margin: 1.8rem auto 0.4rem; }
 .hero-tile { display: block; background: var(--white); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; text-decoration: none; color: inherit; box-shadow: var(--shadow-sm); transition: transform .2s ease, box-shadow .2s ease; }
 .hero-tile:hover { transform: translateY(-4px); box-shadow: var(--shadow-md); }
 .hero-tile-img { position: relative; aspect-ratio: 1 / 1; overflow: hidden; display: block; background: var(--bg-alt); }
