@@ -24,7 +24,7 @@
   }
   function addToCart(slug, qty = 1, meta = {}) {
     const items = readCart();
-    const key = `${slug}:${meta.size || ""}:${meta.color || ""}:${meta.finish || ""}`;
+    const key = `${slug}:${meta.size || ""}:${meta.color || ""}:${meta.finish || ""}:${meta.design?.label || ""}`;
     const existing = items.find((i) => i.key === key);
     if (existing) existing.qty += qty;
     else items.push({ key, slug, qty, ...meta });
@@ -80,6 +80,7 @@
       qty: line.qty,
       colorName: line.colorName || null,
       qtyLabel: parts.join(" · "),
+      designLabel: line.design?.label || null,
       unit,
       total: unit * line.qty,
       discount,
@@ -137,6 +138,7 @@
         <div class="cart-line-info">
           <h3 class="cart-line-name">${s.name}</h3>
           <p class="cart-line-meta">${s.qtyLabel}${s.discount > 0 ? ` · bulk ${(s.discount * 100).toFixed(0)}% off` : ""}</p>
+          ${s.designLabel ? `<p class="cart-line-meta cart-line-design"><em>${esc(s.designLabel)}</em></p>` : ""}
           <div class="cart-line-qty">
             <button type="button" data-qty-minus>−</button>
             <input type="number" data-qty-input value="${s.qty}" min="1" />
@@ -1686,7 +1688,27 @@
       if (state.step === 3) {
         const p = cur();
         if (!p) { toast("Pick a product first"); return; }
-        addToCart(state.slug, state.qty, { size: sizeFor(p), name: p.name, color: state.color, colorName: colorNameFor(p) });
+        // Carry the design through the whole flow — the label is what the
+        // review step shows; the order and cart both read from it.
+        const designLabel = state.art
+          ? (state.artSource === 'asset'
+            ? `Library · ${state.artName}`
+            : (state.text ? `Uploaded artwork + “${state.text}”` : "Uploaded artwork"))
+          : (state.text || "Untitled design");
+        addToCart(state.slug, state.qty, {
+          size: sizeFor(p), name: p.name, color: state.color, colorName: colorNameFor(p),
+          design: {
+            label: designLabel,
+            text: state.text || null,
+            artName: state.artName || null,
+            artSource: state.artSource || null,
+            layers: state.layers.length,
+            scale: state.design.scale,
+            rot: state.design.rot,
+            flipH: state.flipH,
+            flipV: state.flipV,
+          },
+        });
         return;
       }
       state.step += 1;
@@ -1785,7 +1807,21 @@
     saveBtn?.addEventListener("click", saveDesign);
     publishBtn?.addEventListener("click", () => {
       const p = cur();
-      addToCart(state.slug, state.qty, { size: sizeFor(p), name: p.name, color: state.color, colorName: colorNameFor(p) });
+      if (!p) return;
+      // Same design carried into the cart — the label is what the review shows.
+      const designLabel = state.art
+        ? (state.artSource === 'asset'
+          ? `Library · ${state.artName}`
+          : (state.text ? `Uploaded artwork + “${state.text}”` : "Uploaded artwork"))
+        : (state.text || "Untitled design");
+      addToCart(state.slug, state.qty, {
+        size: sizeFor(p), name: p.name, color: state.color, colorName: colorNameFor(p),
+        design: {
+          label: designLabel, text: state.text || null, artName: state.artName || null,
+          artSource: state.artSource || null, layers: state.layers.length,
+          scale: state.design.scale, rot: state.design.rot, flipH: state.flipH, flipV: state.flipV,
+        },
+      });
       toast("Design published — added to your cart");
     });
 
@@ -2105,6 +2141,7 @@
           slug: line.slug, name: s?.name, qty: line.qty, size: line.size,
           colorName: line.colorName || null,
           unit: s?.unit || 0, total: s?.total || 0,
+          design: line.design?.label || null,
         };
       });
       const subtotal = items.reduce((sum, i) => sum + i.total, 0);
