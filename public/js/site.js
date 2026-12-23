@@ -410,7 +410,7 @@
     let data;
     try { data = JSON.parse(dataEl.textContent); } catch { return; }
     const CAT = data.products;
-    const defaultDesign = () => ({ x: 0, y: 0, scale: 1, rot: 0, safeZone: false, grid: false, font: "Arial, Helvetica, sans-serif" });
+    const defaultDesign = () => ({ x: 0, y: 0, scale: 1, rot: 0, safeZone: false, grid: false, font: "Arial, Helvetica, sans-serif", textColor: "#ffffff", letterSpacing: "0.04em" });
 
     const defaultLayers = (art, text) => ([
       { id: 'text', type: 'text', visible: !!text, locked: false },
@@ -631,6 +631,8 @@
     const productSelect = $("[data-studio-product]", studio);
     const textInput = $("[data-studio-text]", studio);
     const fontSelect = $("[data-studio-font]", studio);
+    const fontCombos = $$("[data-studio-font-combo]", studio);
+    const textColorSwatches = $$("[data-studio-text-color-swatch]", studio);
     const sizeSelect = $("[data-studio-size]", studio);
     const colorField = $("[data-studio-color-field]", studio);
     const colorRow = $("[data-studio-color]", studio);
@@ -712,6 +714,8 @@
       return JSON.stringify({
         t: state.text, artLen: state.art ? state.art.length : 0, artName: state.artName,
         font: state.design && state.design.font ? state.design.font : "",
+        textColor: state.design && state.design.textColor ? state.design.textColor : "",
+        letterSpacing: state.design && state.design.letterSpacing ? state.design.letterSpacing : "",
         color: state.color, area: state.area,
         x: state.design.x, y: state.design.y, s: state.design.scale, r: state.design.rot,
         fh: state.flipH, fv: state.flipV,
@@ -753,10 +757,16 @@
       if (textEl && textEl.textContent && textEl.textContent.trim()) {
         const text = textEl.textContent.trim().toUpperCase();
         const font = state.design && state.design.font ? state.design.font : "Arial, Helvetica, sans-serif";
+        const color = state.design && state.design.textColor ? state.design.textColor : "#ffffff";
+        const spacing = state.design && state.design.letterSpacing ? state.design.letterSpacing : "0.04em";
         const fontSize = Math.round(58 * (d.scale || 1));
         ctx.font = `800 ${fontSize}px ${font}`;
+        if ("letterSpacing" in ctx) ctx.letterSpacing = spacing;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
+        ctx.shadowColor = "rgba(0,0,0,.4)";
+        ctx.shadowBlur = 6;
+        ctx.shadowOffsetY = 2;
         // Wrap to the area width so long text stays inside the print area.
         const maxWidth = Math.max(area.width / 100 * W - 40, 180);
         const words = text.split(/\s+/);
@@ -771,10 +781,13 @@
         const lineHeight = fontSize * 1.2;
         const totalH = lines.length * lineHeight;
         lines.forEach((l, i) => {
-          ctx.fillStyle = "rgba(255,255,255,0.94)";
+          ctx.fillStyle = color;
           ctx.fillText(l, 0, -totalH / 2 + lineHeight / 2 + i * lineHeight);
         });
       }
+      ctx.shadowColor = "transparent";
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
       // Artwork — the uploaded/library art, contained like the stage.
       if (artEl && artEl.naturalWidth > 0 && !textEl) {
         const maxW = Math.min(Math.max(area.width / 100 * W * 0.62, 200), 520);
@@ -1039,6 +1052,8 @@
       // exact font the order will print.
       const fontFamily = d.font || "Arial, Helvetica, sans-serif";
       textOverlay.style.fontFamily = fontFamily;
+      textOverlay.style.color = d.textColor || "#ffffff";
+      textOverlay.style.letterSpacing = d.letterSpacing || "0.04em";
       const area = designAreaOf(cur(), state.area);
       const areaCx = area.left + area.width / 2;
       const areaCy = area.top + area.height / 2;
@@ -1734,6 +1749,9 @@
               pill.style.left = `${areaCx}%`;
               pill.style.top = "";
               pill.style.transform = "translateX(-50%)";
+              pill.style.fontFamily = d.font || "Arial, Helvetica, sans-serif";
+              pill.style.color = d.textColor || "#ffffff";
+              pill.style.letterSpacing = d.letterSpacing || "0.04em";
               stage.appendChild(pill);
             }
           } else if (state.text) {
@@ -1743,6 +1761,9 @@
             pill.style.left = `${areaCx}%`;
             pill.style.top = `${areaCy}%`;
             pill.style.transform = `translate(calc(-50% + ${tx}px), calc(-50% + ${ty}px)) rotate(${d.rot}deg) scale(${d.scale})`;
+            pill.style.fontFamily = d.font || "Arial, Helvetica, sans-serif";
+            pill.style.color = d.textColor || "#ffffff";
+            pill.style.letterSpacing = d.letterSpacing || "0.04em";
             stage.appendChild(pill);
             if (empty) empty.hidden = true;
           }
@@ -1817,6 +1838,23 @@
       updateDpiBadge();
       applyDesign();
     }
+    // Mark the matching font-style chip and text-color swatch active.
+    function syncCombos() {
+      if (!fontCombos.length) return;
+      fontCombos.forEach((chip) => {
+        const on = chip.dataset.font === state.design.font && chip.dataset.spacing === state.design.letterSpacing;
+        chip.classList.toggle("is-active", !!on);
+        chip.setAttribute("aria-checked", String(!!on));
+      });
+    }
+    function syncTextColors() {
+      if (!textColorSwatches.length) return;
+      textColorSwatches.forEach((sw) => {
+        const on = sw.dataset.color === state.design.textColor;
+        sw.classList.toggle("is-active", !!on);
+        sw.setAttribute("aria-checked", String(!!on));
+      });
+    }
     function renderPanel() {
       const p = cur();
       const size = sizeFor(p);
@@ -1827,6 +1865,8 @@
       if (state.step === 1) {
         if (textInput && textInput.value !== state.text) textInput.value = state.text;
         if (fontSelect && fontSelect.value !== state.design.font) fontSelect.value = state.design.font;
+        syncCombos();
+        syncTextColors();
       }
       if (qtyNum && qtyNum.value !== String(state.qty)) qtyNum.value = String(state.qty);
       if (state.step === 2) {
@@ -1903,6 +1943,8 @@
             scale: state.design.scale,
             rot: state.design.rot,
             font: state.design.font,
+            textColor: state.design.textColor || null,
+            letterSpacing: state.design.letterSpacing || null,
             flipH: state.flipH,
             flipV: state.flipV,
             proofImage: state.proof || null,
@@ -1974,6 +2016,19 @@
       renderAll();
       autoSave();
     });
+    fontCombos.forEach((chip) => chip.addEventListener("click", () => {
+      pushHistory();
+      state.design = { ...state.design, font: chip.dataset.font, letterSpacing: chip.dataset.spacing };
+      if (fontSelect) fontSelect.value = chip.dataset.font;
+      renderAll();
+      autoSave();
+    }));
+    textColorSwatches.forEach((sw) => sw.addEventListener("click", () => {
+      pushHistory();
+      state.design = { ...state.design, textColor: sw.dataset.color };
+      renderAll();
+      autoSave();
+    }));
     sizeSelect?.addEventListener("change", () => {
       pushHistory();
       state.size = sizeSelect.value;
@@ -2057,6 +2112,11 @@
     quickChips.forEach((chip) => chip.addEventListener("click", () => {
       pushHistory();
       state.text = chip.dataset.quickPreset || "";
+      // Ready-to-use quotes — each chip also carries a styled font + spacing.
+      const presetFont = chip.dataset.presetFont;
+      const presetSpacing = chip.dataset.presetSpacing;
+      if (presetFont) state.design = { ...state.design, font: presetFont };
+      if (presetSpacing) state.design = { ...state.design, letterSpacing: presetSpacing };
       if (textInput) textInput.value = state.text;
       const textLayer = state.layers.find((l) => l.id === 'text');
       if (textLayer) textLayer.visible = true;
