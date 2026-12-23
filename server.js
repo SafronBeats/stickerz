@@ -90,7 +90,7 @@ const server = createServer(async (req, res) => {
 
   try {
     // Static files
-    if (req.method === "GET" && (path.startsWith("/css/") || path.startsWith("/js/") || path.startsWith("/assets/") || path.startsWith("/designs/"))) {
+    if (req.method === "GET" && (path.startsWith("/css/") || path.startsWith("/js/") || path.startsWith("/assets/") || path.startsWith("/designs/") || path.startsWith("/mockups-clean/"))) {
       const file = safePath(path.slice(1));
       if (file && existsSync(file) && statSync(file).isFile()) {
         return sendFile(res, file);
