@@ -8,6 +8,7 @@ import { products, getProduct, setRealProducts, findDuplicates, categories } fro
 import { getPrintfulCatalog } from "./lib/printful.js";
 import { getPrintifyCatalog } from "./lib/printify.js";
 import { stripeEnabled, createCheckoutSession, verifyWebhook } from "./lib/stripe.js";
+import { syncPrintifyOrder } from "./lib/printifyOrders.js";
 
 // Load .env (zero-dep, no override of existing process.env).
 function loadEnv() {
@@ -394,6 +395,16 @@ async function apiWebhook(req, res) {
       if (orderId) {
         const updated = store.updateOrder(orderId, { status: "paid", stripeSessionId: session?.id || null });
         console.log(`Stripe webhook: marked order paid (${event.type})`, orderId, updated ? "OK" : "NOT FOUND");
+        // The order is paid — send it to Printify to print and ship it.
+        // Fire-and-forget: a Printify failure must not fail the webhook
+        // (Stripe would retry and double-mark), so errors are logged only.
+        const record = store.findOrder(orderId);
+        if (record) {
+          const sync = syncPrintifyOrder(record, getProduct, store).catch((err) =>
+            console.error("Printify sync crashed:", err?.message || err)
+          );
+          await sync;
+        }
       } else {
         console.log(`Stripe webhook: ${event.type} but no order_id in metadata`);
       }
