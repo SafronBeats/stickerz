@@ -9,6 +9,7 @@ import { getPrintfulCatalog } from "./lib/printful.js";
 import { getPrintifyCatalog } from "./lib/printify.js";
 import { stripeEnabled, createCheckoutSession, verifyWebhook } from "./lib/stripe.js";
 import { syncPrintifyOrder } from "./lib/printifyOrders.js";
+import { persistDesignImage, publicDesignUrl } from "./lib/design.js";
 
 // Load .env (zero-dep, no override of existing process.env).
 function loadEnv() {
@@ -89,7 +90,7 @@ const server = createServer(async (req, res) => {
 
   try {
     // Static files
-    if (req.method === "GET" && (path.startsWith("/css/") || path.startsWith("/js/") || path.startsWith("/assets/"))) {
+    if (req.method === "GET" && (path.startsWith("/css/") || path.startsWith("/js/") || path.startsWith("/assets/") || path.startsWith("/designs/"))) {
       const file = safePath(path.slice(1));
       if (file && existsSync(file) && statSync(file).isFile()) {
         return sendFile(res, file);
@@ -275,6 +276,21 @@ async function apiCheckout(req, res) {
   const id = orderId();
   const payMethod = method === "paypal" ? "paypal" : "stripe";
   const subtotal = items.reduce((sum, i) => sum + (Number(i.total) || 0), 0);
+
+  // Persist the design images so the order can carry a printable image.
+  const itemsWithDesign = [];
+  for (let idx = 0; idx < items.length; idx += 1) {
+    const i = items[idx];
+    const path = await persistDesignImage({ designArt: i.designArt, designText: i.designText, _idx: idx }, id);
+    itemsWithDesign.push({
+      slug: i.slug, name: i.name, qty: i.qty, size: i.size, colorName: i.colorName || null,
+      unit: i.unit, total: i.total,
+      design: i.design || null,
+      designImagePath: path,
+      designImageUrl: publicDesignUrl(path),
+    });
+  }
+
   const record = {
     id,
     createdAt: new Date().toISOString(),
@@ -282,7 +298,7 @@ async function apiCheckout(req, res) {
     method: payMethod,
     email,
     customer: customer || {},
-    items: items.map((i) => ({ slug: i.slug, name: i.name, qty: i.qty, size: i.size, colorName: i.colorName || null, unit: i.unit, total: i.total, design: i.design || null })),
+    items: itemsWithDesign,
     subtotal: Math.round(subtotal * 100) / 100,
     total: Math.round((cartTotal || subtotal) * 100) / 100,
   };

@@ -1702,6 +1702,7 @@
             text: state.text || null,
             artName: state.artName || null,
             artSource: state.artSource || null,
+            art: state.art || null,
             layers: state.layers.length,
             scale: state.design.scale,
             rot: state.design.rot,
@@ -1818,7 +1819,7 @@
         size: sizeFor(p), name: p.name, color: state.color, colorName: colorNameFor(p),
         design: {
           label: designLabel, text: state.text || null, artName: state.artName || null,
-          artSource: state.artSource || null, layers: state.layers.length,
+          artSource: state.artSource || null, art: state.art || null, layers: state.layers.length,
           scale: state.design.scale, rot: state.design.rot, flipH: state.flipH, flipV: state.flipV,
         },
       });
@@ -2142,6 +2143,8 @@
           colorName: line.colorName || null,
           unit: s?.unit || 0, total: s?.total || 0,
           design: line.design?.label || null,
+          designArt: line.design?.art || null,
+          designText: line.design?.text || null,
         };
       });
       const subtotal = items.reduce((sum, i) => sum + i.total, 0);

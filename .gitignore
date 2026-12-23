@@ -10,3 +10,4 @@ screenshots/*
 *.err
 data/uploads/
 data/mockups/
+public/designs/
