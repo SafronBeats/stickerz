@@ -9,7 +9,7 @@ import { getPrintfulCatalog } from "./lib/printful.js";
 import { getPrintifyCatalog } from "./lib/printify.js";
 import { stripeEnabled, createCheckoutSession, verifyWebhook } from "./lib/stripe.js";
 import { syncPrintifyOrder } from "./lib/printifyOrders.js";
-import { persistDesignImage, publicDesignUrl } from "./lib/design.js";
+import { persistDesignImage, persistProofImage, publicDesignUrl } from "./lib/design.js";
 
 // Load .env (zero-dep, no override of existing process.env).
 function loadEnv() {
@@ -282,6 +282,7 @@ async function apiCheckout(req, res) {
   for (let idx = 0; idx < items.length; idx += 1) {
     const i = items[idx];
     const path = await persistDesignImage({ designArt: i.designArt, designText: i.designText, designFont: i.designFont, _idx: idx }, id);
+    const proofPath = await persistProofImage({ proofImage: i.proofImage, _idx: idx }, id);
     itemsWithDesign.push({
       slug: i.slug, name: i.name, qty: i.qty, size: i.size, colorName: i.colorName || null,
       unit: i.unit, total: i.total,
@@ -289,6 +290,8 @@ async function apiCheckout(req, res) {
       designFont: i.designFont || null,
       designImagePath: path,
       designImageUrl: publicDesignUrl(path),
+      proofImagePath: proofPath,
+      proofImageUrl: publicDesignUrl(proofPath),
     });
   }
 

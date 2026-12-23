@@ -446,6 +446,10 @@
       flipV: false,
       area: 'front', // the active print area (front/back/sleeves/inside neck)
       areas: {}, // per-area snapshots — one per print area this product offers
+      // Free proof — a flat PNG data URL of the design on the mockup,
+      // generated when the customer reaches the Proof step.
+      proof: null,
+      proofAt: null, // the design context the proof was generated from
       saved: null,
     };
 
@@ -488,6 +492,8 @@
       state.flipH = !!state.saved.flipH;
       state.flipV = !!state.saved.flipV;
       state.areas = (state.saved.areas && typeof state.saved.areas === "object") ? state.saved.areas : {};
+      state.proof = typeof state.saved.proof === "string" ? state.saved.proof : null;
+      state.proofAt = typeof state.saved.proofAt === "string" ? state.saved.proofAt : null;
       // Restore the saved area, clamped to the areas this product offers.
       state.area = state.saved.area || "front";
       const savedAreasList = currentAreas();
@@ -687,6 +693,169 @@
     const alignBtn = $("[data-studio-align]", studio);
     const replaceBtn = $("[data-studio-replace]", studio);
 
+    // ---- free proof panel ----
+    const proofWrap = $("[data-studio-proof-wrap]", studio);
+    const proofImg = $("[data-studio-proof-img]", studio);
+    const proofEmpty = $("[data-studio-proof-empty]", studio);
+    const proofDownload = $("[data-studio-proof-download]", studio);
+    const proofRegen = $("[data-studio-proof-regen]", studio);
+    const proofStatus = $("[data-studio-proof-status]", studio);
+    const reviewProof = $("[data-studio-review-proof]", studio);
+    const reviewProofImg = $("[data-studio-review-proof-img]", studio);
+    const reviewProofLink = $("[data-studio-review-proof-link]", studio);
+    let proofGenerating = false;
+
+    // The proof is tied to a design state — a text edit, a new artwork, a
+    // color swap or a transform all change it, so track the context and
+    // regenerate when it moves.
+    function proofContext() {
+      return JSON.stringify({
+        t: state.text, artLen: state.art ? state.art.length : 0, artName: state.artName,
+        font: state.design && state.design.font ? state.design.font : "",
+        color: state.color, area: state.area,
+        x: state.design.x, y: state.design.y, s: state.design.scale, r: state.design.rot,
+        fh: state.flipH, fv: state.flipV,
+      });
+    }
+
+    // Render the flat preview: the garment (picked color) + the design
+    // (text with the chosen font, or the uploaded artwork — rotated,
+    // scaled, flipped, exactly like the stage shows it). Same transform
+    // structure as applyDesign(), drawn onto a 900x900 canvas.
+    function renderProofImage(imgEl, textEl, artEl, area) {
+      const W = 900, H = 900;
+      const canvas = document.createElement("canvas");
+      canvas.width = W; canvas.height = H;
+      const ctx = canvas.getContext("2d");
+      // Garment — cover the canvas, cropping overflow.
+      if (imgEl && imgEl.naturalWidth > 0) {
+        const iw = imgEl.naturalWidth, ih = imgEl.naturalHeight;
+        const scale = Math.max(W / iw, H / ih);
+        const dw = iw * scale, dh = ih * scale;
+        const dx = (W - dw) / 2, dy = (H - dh) / 2;
+        ctx.drawImage(imgEl, dx, dy, dw, dh);
+      } else {
+        ctx.fillStyle = "#eef1f6";
+        ctx.fillRect(0, 0, W, H);
+      }
+      const cx = ((area.left + area.width / 2) / 100) * W;
+      const cy = ((area.top + area.height / 2) / 100) * H;
+      const d = state.design || { scale: 1, rot: 0, x: 0, y: 0 };
+      const flipX = state.flipH ? -1 : 1;
+      const flipY = state.flipV ? -1 : 1;
+      // CSS d.x/d.y live in wrap pixels (max ~620px); scale into the 900px canvas.
+      const k = W / 620;
+      ctx.save();
+      ctx.translate(cx + (d.x || 0) * k, cy + (d.y || 0) * k);
+      ctx.rotate(((d.rot || 0) * Math.PI) / 180);
+      ctx.scale((d.scale || 1) * flipX, (d.scale || 1) * flipY);
+      // Text — the exact stage text treatment: uppercase, bold, the picked font.
+      if (textEl && textEl.textContent && textEl.textContent.trim()) {
+        const text = textEl.textContent.trim().toUpperCase();
+        const font = state.design && state.design.font ? state.design.font : "Arial, Helvetica, sans-serif";
+        const fontSize = Math.round(58 * (d.scale || 1));
+        ctx.font = `800 ${fontSize}px ${font}`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        // Wrap to the area width so long text stays inside the print area.
+        const maxWidth = Math.max(area.width / 100 * W - 40, 180);
+        const words = text.split(/\s+/);
+        const lines = [];
+        let line = "";
+        for (const w of words) {
+          const test = line ? `${line} ${w}` : w;
+          if (ctx.measureText(test).width > maxWidth && line) { lines.push(line); line = w; }
+          else line = test;
+        }
+        if (line) lines.push(line);
+        const lineHeight = fontSize * 1.2;
+        const totalH = lines.length * lineHeight;
+        lines.forEach((l, i) => {
+          ctx.fillStyle = "rgba(255,255,255,0.94)";
+          ctx.fillText(l, 0, -totalH / 2 + lineHeight / 2 + i * lineHeight);
+        });
+      }
+      // Artwork — the uploaded/library art, contained like the stage.
+      if (artEl && artEl.naturalWidth > 0 && !textEl) {
+        const maxW = Math.min(Math.max(area.width / 100 * W * 0.62, 200), 520);
+        const maxH = Math.max(maxW * (artEl.naturalHeight / artEl.naturalWidth), 120);
+        const drawH = Math.min(maxH, 380);
+        const drawW = Math.min(maxW, drawH * (artEl.naturalWidth / artEl.naturalHeight));
+        ctx.drawImage(artEl, -drawW / 2, -drawH / 2, drawW, drawH);
+      }
+      ctx.restore();
+      return canvas.toDataURL("image/png");
+    }
+
+    function generateProof() {
+      const p = cur();
+      if (!p || proofGenerating) return;
+      if (!state.text && !state.art) { state.proof = null; state.proofAt = null; renderProofPanel(); return; }
+      const area = designAreaOf(p, state.area);
+      const img = mockupImg;
+      const textEl = textOverlay && !textOverlay.hidden ? textOverlay : null;
+      const artEl = artOverlay && !artOverlay.hidden ? artOverlay : null;
+      if (!img || img.naturalWidth === 0) {
+        // Mockup still loading — try again on load. Retry a few times.
+        proofGenerating = true;
+        let tries = 0;
+        const retry = () => {
+          tries += 1;
+          if (img && img.naturalWidth > 0) {
+            state.proof = renderProofImage(img, textEl, artEl, area);
+            state.proofAt = proofContext();
+            proofGenerating = false;
+            renderProofPanel();
+            return;
+          }
+          if (tries >= 12) {
+            proofGenerating = false;
+            if (proofStatus) proofStatus.textContent = "The mockup is still loading — hit Regenerate in a moment.";
+            return;
+          }
+          setTimeout(retry, 250);
+        };
+        const onLoad = () => { setTimeout(retry, 0); };
+        if (img && !img.complete) {
+          img.addEventListener("load", onLoad, { once: true });
+        } else {
+          setTimeout(retry, 50);
+        }
+        return;
+      }
+      state.proof = renderProofImage(img, textEl, artEl, area);
+      state.proofAt = proofContext();
+      renderProofPanel();
+    }
+
+    // ---- proof panel (step 3) + review thumbnail (step 4) ----
+    function renderProofPanel() {
+      const has = !!state.proof;
+      if (proofImg) { proofImg.hidden = !has; if (has) proofImg.src = state.proof; }
+      if (proofEmpty) proofEmpty.hidden = has;
+      if (proofDownload) {
+        proofDownload.hidden = !has;
+        if (has) proofDownload.href = state.proof;
+      }
+      if (proofStatus) {
+        proofStatus.textContent = has
+          ? "Free proof — the exact garment, in the picked color, with your design."
+          : "The proof renders automatically as soon as you reach this step — or hit Regenerate.";
+      }
+      if (reviewProof) reviewProof.hidden = !has;
+      if (has) {
+        if (reviewProofImg) reviewProofImg.src = state.proof;
+        if (reviewProofLink) reviewProofLink.href = state.proof;
+      }
+    }
+
+    // ---- proof panel events ----
+    proofRegen?.addEventListener("click", () => {
+      state.proof = null;
+      generateProof();
+      autoSave();
+    });
+
     function cur() {
       if (!state.slug) return null;
       return CAT.find((p) => p.slug === state.slug) || null;
@@ -745,6 +914,8 @@
           size: sizeFor(cur()), color: state.color, qty: state.qty, design: { ...state.design },
           view: state.view, flipH: state.flipH, flipV: state.flipV,
           layers: state.layers.map((l) => ({ ...l })), activeLayer: state.activeLayer,
+          proof: state.proof || null,
+          proofAt: state.proofAt || null,
         }));
         if (!silent) toast("Design saved");
       } catch {}
@@ -1592,10 +1763,10 @@
     }
     function renderHead() {
       const p = cur();
-      if (kickerEl) kickerEl.textContent = `Step ${state.step} of 3 · ${["Design", "Quantity", "Review"][state.step - 1]}`;
-      if (titleEl) titleEl.textContent = !p ? "Pick a product" : state.step === 1 ? `Design your ${p.name}` : state.step === 2 ? "How many?" : "Ready to order?";
-      if (subEl) subEl.textContent = !p ? "Pick a product, then upload artwork or add text." : state.step === 1 ? "Pick a product, then upload artwork or add text." : state.step === 2 ? "Add to your order — bulk discounts kick in at scale." : "Check everything over, then add to cart.";
-      if (nextBtn) nextBtn.textContent = state.step === 3 ? "Add to cart →" : "Next →";
+      if (kickerEl) kickerEl.textContent = `Step ${state.step} of 4 · ${["Design", "Quantity", "Proof", "Review"][state.step - 1]}`;
+      if (titleEl) titleEl.textContent = !p ? "Pick a product" : state.step === 1 ? `Design your ${p.name}` : state.step === 2 ? "How many?" : state.step === 3 ? "Your proof — free preview" : "Ready to order?";
+      if (subEl) subEl.textContent = !p ? "Pick a product, then upload artwork or add text." : state.step === 1 ? "Pick a product, then upload artwork or add text." : state.step === 2 ? "Add to your order — bulk discounts kick in at scale." : state.step === 3 ? "The exact garment, in the picked color, with your design — free." : "Check everything over, then add to cart.";
+      if (nextBtn) nextBtn.textContent = state.step === 4 ? "Add to cart →" : "Next →";
     }
     function syncViewSeg() {
       viewBtns.forEach((v) => {
@@ -1674,6 +1845,16 @@
         }
       }
       if (state.step === 3) {
+        // The free proof — keep it in sync with the design, regenerating
+        // when the text, artwork, color or transform changed since it was cut.
+        const stale = state.proof && state.proofAt !== proofContext();
+        if (state.proof && !stale) renderProofPanel();
+        else if (!proofGenerating && (state.text || state.art) && p) generateProof();
+        else renderProofPanel();
+      }
+      if (state.step === 4) {
+        // Keep the proof visible in the review step.
+        renderProofPanel();
         const designLabel = state.art
           ? (state.artSource === 'asset'
             ? `Library · ${state.artName}`
@@ -1700,7 +1881,7 @@
       persist(false);
     }
     function nextStep() {
-      if (state.step === 3) {
+      if (state.step === 4) {
         const p = cur();
         if (!p) { toast("Pick a product first"); return; }
         // Carry the design through the whole flow — the label is what the
@@ -1724,6 +1905,7 @@
             font: state.design.font,
             flipH: state.flipH,
             flipV: state.flipV,
+            proofImage: state.proof || null,
           },
         });
         return;
@@ -1844,6 +2026,7 @@
           scale: state.design.scale, rot: state.design.rot,
           font: state.design.font,
           flipH: state.flipH, flipV: state.flipV,
+          proofImage: state.proof || null,
         },
       });
       toast("Design published — added to your cart");
@@ -2169,6 +2352,7 @@
           designArt: line.design?.art || null,
           designText: line.design?.text || null,
           designFont: line.design?.font || null,
+          proofImage: line.design?.proofImage || null,
         };
       });
       const subtotal = items.reduce((sum, i) => sum + i.total, 0);

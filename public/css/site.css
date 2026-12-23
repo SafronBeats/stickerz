@@ -502,6 +502,26 @@ button { font-family: inherit; cursor: pointer; }
 .studio-review li span { color: var(--ink-soft); }
 .studio-review li strong { color: var(--ink); text-align: right; }
 
+/* Free proof step (step 3) — flat, downloadable preview of the design */
+.studio-proof { display: grid; gap: .6rem; }
+.studio-proof-canvas-wrap { position: relative; width: 100%; aspect-ratio: 1 / 1; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #fff; display: grid; place-items: center; }
+.studio-proof-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.studio-proof-empty { display: grid; place-items: center; gap: .35rem; padding: 1.25rem; text-align: center; color: var(--ink-soft); }
+.studio-proof-empty .studio-proof-glyph { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 999px; background: var(--good-soft, rgba(16,185,129,.14)); color: var(--good); font-size: 1.2rem; font-weight: 800; }
+.studio-proof-empty strong { color: var(--ink); font-size: .95rem; }
+.studio-proof-empty em { font-style: normal; font-size: .8rem; line-height: 1.4; max-width: 22rem; }
+.studio-proof-actions { display: flex; gap: .5rem; }
+.studio-proof-actions .studio-btn { flex: 1 1 0; }
+.studio-proof-actions a.studio-btn { text-decoration: none; text-align: center; }
+.studio-proof-note { font-size: .78rem; color: var(--ink-soft); margin: 0; line-height: 1.4; }
+.studio-review-proof { display: flex; gap: .7rem; align-items: center; padding: .6rem; border: 1px solid var(--line); border-radius: 12px; background: #fff; margin-bottom: .4rem; }
+.studio-review-proof img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); flex-shrink: 0; }
+.studio-review-proof-copy { display: grid; gap: .1rem; }
+.studio-review-proof-copy strong { font-size: .82rem; color: var(--good); text-transform: uppercase; letter-spacing: .06em; }
+.studio-review-proof-copy a { font-size: .8rem; color: var(--navy); font-weight: 700; text-decoration: none; }
+.studio-review-proof-copy a:hover { text-decoration: underline; }
+.studio-proof-img[hidden], .studio-proof-empty[hidden], .studio-review-proof[hidden], .studio-proof-canvas-wrap[hidden], [data-studio-proof-download][hidden] { display: none !important; }
+
 /* Flat view */
 
 
@@ -782,6 +802,12 @@ button { font-family: inherit; cursor: pointer; }
 .order-items li { display: flex; justify-content: space-between; gap: 1rem; font-size: .92rem; color: var(--ink); border-bottom: 1px dashed var(--line); padding-bottom: .45rem; align-items: center; }
 .order-line-design { width: 42px; height: 42px; object-fit: contain; border-radius: 8px; border: 1px solid var(--line); flex-shrink: 0; }
 .order-items li strong { color: var(--navy); font-weight: 700; white-space: nowrap; }
+.order-proof { border-top: 1px dashed var(--line); padding-top: .7rem; margin: .7rem 0 0; }
+.order-proof h3 { font-family: var(--font-display); font-size: .85rem; color: var(--good); text-transform: uppercase; letter-spacing: .06em; margin: 0 0 .4rem; }
+.order-proof-list { list-style: none; padding: 0; margin: 0; display: grid; gap: .45rem; }
+.order-proof-list li { display: flex; align-items: center; gap: .6rem; font-size: .82rem; color: var(--ink-soft); }
+.order-proof-list img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); flex-shrink: 0; }
+.order-proof-note { font-size: .74rem; color: var(--ink-soft); margin: .45rem 0 0; }
 .order-meta { margin: .8rem 0 0; font-size: .78rem; color: var(--ink-soft); line-height: 1.5; }
 .order-id { margin: .4rem 0 0; color: var(--ink-soft); font-size: .92rem; letter-spacing: .02em; }
 .order-id strong { color: var(--navy); letter-spacing: .06em; }
