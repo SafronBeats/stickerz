@@ -281,11 +281,12 @@ async function apiCheckout(req, res) {
   const itemsWithDesign = [];
   for (let idx = 0; idx < items.length; idx += 1) {
     const i = items[idx];
-    const path = await persistDesignImage({ designArt: i.designArt, designText: i.designText, _idx: idx }, id);
+    const path = await persistDesignImage({ designArt: i.designArt, designText: i.designText, designFont: i.designFont, _idx: idx }, id);
     itemsWithDesign.push({
       slug: i.slug, name: i.name, qty: i.qty, size: i.size, colorName: i.colorName || null,
       unit: i.unit, total: i.total,
       design: i.design || null,
+      designFont: i.designFont || null,
       designImagePath: path,
       designImageUrl: publicDesignUrl(path),
     });

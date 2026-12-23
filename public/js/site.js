@@ -407,7 +407,7 @@
     let data;
     try { data = JSON.parse(dataEl.textContent); } catch { return; }
     const CAT = data.products;
-    const defaultDesign = () => ({ x: 0, y: 0, scale: 1, rot: 0, safeZone: false, grid: false });
+    const defaultDesign = () => ({ x: 0, y: 0, scale: 1, rot: 0, safeZone: false, grid: false, font: "Arial, Helvetica, sans-serif" });
 
     const defaultLayers = (art, text) => ([
       { id: 'text', type: 'text', visible: !!text, locked: false },
@@ -621,6 +621,7 @@
 
     const productSelect = $("[data-studio-product]", studio);
     const textInput = $("[data-studio-text]", studio);
+    const fontSelect = $("[data-studio-font]", studio);
     const sizeSelect = $("[data-studio-size]", studio);
     const colorField = $("[data-studio-color-field]", studio);
     const colorRow = $("[data-studio-color]", studio);
@@ -777,14 +778,15 @@
     function colorImage(p) {
       const cur2 = p || cur();
       if (!cur2) return "";
-      // Blank studio products (logo-carrying listings) keep the clean stage
-      // regardless of the picked color — the customer's design is the only mark.
-      if (cur2.blankStudio) return cur2.studioImage || cur2.image;
+      // The picked color swaps the stage to the matching, logo-stripped
+      // mockup, so the swatch the customer actually sees is the garment they
+      // picked. Falls back to the clean studio image when the color has no
+      // local mockup (e.g. colors with no front shot).
       const opts = cur2.colorOptions;
       if (opts && opts.length) {
         const id = activeColor(cur2);
         const opt = opts.find((c) => c.id === id);
-        return opt ? opt.image : (cur2.studioImage || cur2.image);
+        if (opt && opt.image) return opt.image;
       }
       return cur2.studioImage || cur2.image;
     }
@@ -859,6 +861,10 @@
 
     function applyDesign() {
       const d = state.design;
+      // Font selection — applied to the overlay so the customer sees the
+      // exact font the order will print.
+      const fontFamily = d.font || "Arial, Helvetica, sans-serif";
+      textOverlay.style.fontFamily = fontFamily;
       const area = designAreaOf(cur(), state.area);
       const areaCx = area.left + area.width / 2;
       const areaCy = area.top + area.height / 2;
@@ -1646,6 +1652,7 @@
       syncColorOptions();
       if (state.step === 1) {
         if (textInput && textInput.value !== state.text) textInput.value = state.text;
+        if (fontSelect && fontSelect.value !== state.design.font) fontSelect.value = state.design.font;
       }
       if (qtyNum && qtyNum.value !== String(state.qty)) qtyNum.value = String(state.qty);
       if (state.step === 2) {
@@ -1711,6 +1718,7 @@
             layers: state.layers.length,
             scale: state.design.scale,
             rot: state.design.rot,
+            font: state.design.font,
             flipH: state.flipH,
             flipV: state.flipV,
           },
@@ -1776,6 +1784,11 @@
       renderAll();
       autoSave();
     });
+    fontSelect?.addEventListener("change", () => {
+      state.design.font = fontSelect.value;
+      renderAll();
+      autoSave();
+    });
     sizeSelect?.addEventListener("change", () => {
       pushHistory();
       state.size = sizeSelect.value;
@@ -1825,7 +1838,9 @@
         design: {
           label: designLabel, text: state.text || null, artName: state.artName || null,
           artSource: state.artSource || null, art: state.art || null, layers: state.layers.length,
-          scale: state.design.scale, rot: state.design.rot, flipH: state.flipH, flipV: state.flipV,
+          scale: state.design.scale, rot: state.design.rot,
+          font: state.design.font,
+          flipH: state.flipH, flipV: state.flipV,
         },
       });
       toast("Design published — added to your cart");
@@ -2150,6 +2165,7 @@
           design: line.design?.label || null,
           designArt: line.design?.art || null,
           designText: line.design?.text || null,
+          designFont: line.design?.font || null,
         };
       });
       const subtotal = items.reduce((sum, i) => sum + i.total, 0);
