@@ -405,7 +405,7 @@
     let data;
     try { data = JSON.parse(dataEl.textContent); } catch { return; }
     const CAT = data.products;
-    const defaultDesign = () => ({ x: 0, y: 0, scale: 1, rot: 0, safeZone: true, grid: true });
+    const defaultDesign = () => ({ x: 0, y: 0, scale: 1, rot: 0, safeZone: false, grid: false });
 
     const defaultLayers = (art, text) => ([
       { id: 'text', type: 'text', visible: !!text, locked: false },
