@@ -76,7 +76,10 @@
     return {
       slug: p.slug,
       name: p.name,
-      image: p.image || "/assets/placeholder.svg",
+      // The picked color's clean mockup — the same story across home, shop,
+      // product page, studio and cart. Falls back to the product's display
+      // image (or full image) when there is no picker or the color is missing.
+      image: (line.color && p.colorOptions && p.colorOptions.find((c) => c.id === line.color)?.image) || p.displayImage || p.image || "/assets/placeholder.svg",
       qty: line.qty,
       colorName: line.colorName || null,
       qtyLabel: parts.join(" · "),
